@@ -8,15 +8,12 @@ Juego de pelea 1 contra 1 para el **Hello World Cup 2026 · Reto A**. El chigüi
 npm install
 npm run dev      # abre http://localhost:5173 (también visible en la red local)
 npm run build    # versión final en dist/
-npm test         # pruebas de la lógica pura (dificultad e IA)
-npm run dificultad   # tabla con la dificultad de cada piso
+npm test         # pruebas de la lógica pura (combate, dificultad, IA y entradas de especiales)
+npm run dificultad           # tabla con la dificultad de cada piso
+npm run sprites:especiales   # regenera las hojas de especiales
 ```
 
-Atajo de desarrollo: `?scene=Tower&level=2` abre la torre con 2 rivales vencidos y fija el avance en 2 (también `?scene=Versus&level=3`).
-
-```bash
-npm test         # pruebas de la lógica de combate (golpes y daño)
-```
+Atajos de desarrollo: `?scene=Tower&level=2` abre la torre con 2 rivales vencidos y fija el avance en 2 (también `?scene=Versus&level=3` y `?scene=Fight&level=3`), y `?scene=Specials` muestra la galería de movimientos especiales.
 
 ## Controles
 
@@ -38,6 +35,7 @@ npm test         # pruebas de la lógica de combate (golpes y daño)
 - [x] Combate 1 contra 1: moverse, saltar, agacharse, 4 golpes, bloqueo, vida, KO y resultado
 - [x] Rivales con 3 comportamientos: agresivo (presiona, se retira, salta), defensivo (mantiene distancia, bloquea y contraataca) y mixto; cada piso tiene su sprite
 - [x] Dificultad progresiva: curva por piso, estilo de cada rival, jefe que se enfurece y ayuda al perder (ver abajo)
+- [x] 2 movimientos especiales por personaje, con su arte y galería (`?scene=Specials`); falta usarlos en el combate
 - [ ] Siguiente: game over con reinicio, récords, audio, jefe con patrones
 
 ## Estructura
@@ -51,14 +49,18 @@ src/
   input.js           "presiona cualquier botón"
   backdrop.js        fondo de cuadrícula con lluvia de código
   progress.js        avance guardado en el navegador
-  scenes/            Boot · Title · Tower · Versus · Fight
+  scenes/            Boot · Title · Tower · Versus · Fight · Specials (galería)
   entities/Fighter.js  luchador (máquina de estados) para el jugador y los rivales
   systems/           combat.js (golpes y daño, con pruebas) · controls.js (teclado)
   systems/difficulty.js  TODA la dificultad: getDifficulty(level)
   ai/                aggressive.js · defensive.js · index.js (createBrain y el modo mixto)
   data/moves.js      tabla de golpes: daño, alcance, aturdimiento
-public/assets/sprites/  hojas de sprites 96×96 con su JSON de animaciones (capibara, mariposa, rata, perro mecánico y pajarito)
+  data/specials.js   2 movimientos especiales por personaje
+  systems/motionInput.js  lector de entradas de arcade (↓↘→, →↓↘, cargar, pulsar rápido)
+  inputIcons.js      entradas de los especiales dibujadas con flechas
+public/assets/sprites/  hojas de sprites 96×96 con su JSON (capibara, mariposa, rata, perro mecánico y pajarito) y sus hojas `_especiales`
 scripts/tabla-dificultad.js  `npm run dificultad`: tabla con la dificultad de cada piso
+scripts/generar-especiales.js  `npm run sprites:especiales`: genera las hojas de especiales (sin dependencias)
 ```
 
 Sprites por piso: 1 mariposa · 2 rata · 3 perro mecánico · jefe: pajarito (con cambio de color y resplandor rojo). Se declaran en `src/data/fighters.js`, junto con el `behavior` de cada rival.
@@ -81,5 +83,17 @@ Toda la dificultad sale de **una sola función**: `getDifficulty(level, { style,
 | Presiona (`aggression`) | 0.55 | 0.33 | 0.65 | 0.60 | 0.85 |
 
 `npm run dificultad` imprime la tabla completa (con `-- 3`, tras 3 derrotas) y `npm test` comprueba que cada piso sea más difícil que el anterior. El perfil trae más parámetros (castigo, antiaéreo, errores, daño, velocidad y un ajuste en vivo de ±10 %) que la IA todavía no usa. Detalles en `openspec/changes/dificultad-torre/design.md`.
+
+## Movimientos especiales
+
+| Personaje | Proyectil | Especial propio |
+|---|---|---|
+| Capibara | Hola Mundo · ↓↘→ + puño | Reinicio Ascendente · →↓↘ + puño (gancho que sube) |
+| Pajarito | Engranaje Express · ↓↘→ + puño | Torbellino Industrial · ↓↙← + patada (patada giratoria) |
+| Mariposa | Proyección Hipnótica · ↓↘→ + puño | Aleteo Relámpago · patada ×3 rápido |
+| Rata | Chispa de Ohm · ↓↘→ + puño | Cortocircuito · puño ×3 rápido (descarga) |
+| Perro mecánico | Pistón Cohete · ↓↘→ + puño | Turbo Embestida · cargar ←, luego → + puño |
+
+Detalles en `openspec/changes/movimientos-especiales/design.md`.
 
 **Stack:** JavaScript, Phaser 3, Vite.

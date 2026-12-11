@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview --host",
     "test": "node --test \"src/**/*.test.js\"",
-    "dificultad": "node scripts/tabla-dificultad.js"
+    "dificultad": "node scripts/tabla-dificultad.js",
+    "sprites:especiales": "node scripts/generar-especiales.js"
   },
   "dependencies": {
     "@fontsource/press-start-2p": "^5.3.1",
