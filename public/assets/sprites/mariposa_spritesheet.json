@@ -1,0 +1,481 @@
+{
+  "character": "mariposa",
+  "image": "mariposa_spritesheet.png",
+  "frameWidth": 96,
+  "frameHeight": 96,
+  "columns": 4,
+  "facing": "right",
+  "origin": {
+    "x": 40,
+    "y": 90,
+    "note": "punto entre los pies, apoyado en el suelo"
+  },
+  "animations": {
+    "idle": {
+      "row": 0,
+      "frames": 4,
+      "fps": 8,
+      "loop": true,
+      "label": "reposo",
+      "rects": [
+        {
+          "x": 0,
+          "y": 0,
+          "w": 96,
+          "h": 96
+        },
+        {
+          "x": 96,
+          "y": 0,
+          "w": 96,
+          "h": 96
+        },
+        {
+          "x": 192,
+          "y": 0,
+          "w": 96,
+          "h": 96
+        },
+        {
+          "x": 288,
+          "y": 0,
+          "w": 96,
+          "h": 96
+        }
+      ]
+    },
+    "walk": {
+      "row": 1,
+      "frames": 4,
+      "fps": 10,
+      "loop": true,
+      "label": "caminar",
+      "rects": [
+        {
+          "x": 0,
+          "y": 96,
+          "w": 96,
+          "h": 96
+        },
+        {
+          "x": 96,
+          "y": 96,
+          "w": 96,
+          "h": 96
+        },
+        {
+          "x": 192,
+          "y": 96,
+          "w": 96,
+          "h": 96
+        },
+        {
+          "x": 288,
+          "y": 96,
+          "w": 96,
+          "h": 96
+        }
+      ]
+    },
+    "crouch": {
+      "row": 2,
+      "frames": 1,
+      "fps": 1,
+      "loop": true,
+      "label": "agachado",
+      "rects": [
+        {
+          "x": 0,
+          "y": 192,
+          "w": 96,
+          "h": 96
+        }
+      ]
+    },
+    "jump": {
+      "row": 3,
+      "frames": 3,
+      "fps": 8,
+      "loop": false,
+      "label": "salto",
+      "rects": [
+        {
+          "x": 0,
+          "y": 288,
+          "w": 96,
+          "h": 96
+        },
+        {
+          "x": 96,
+          "y": 288,
+          "w": 96,
+          "h": 96
+        },
+        {
+          "x": 192,
+          "y": 288,
+          "w": 96,
+          "h": 96
+        }
+      ]
+    },
+    "block": {
+      "row": 4,
+      "frames": 1,
+      "fps": 1,
+      "loop": true,
+      "label": "bloqueo",
+      "rects": [
+        {
+          "x": 0,
+          "y": 384,
+          "w": 96,
+          "h": 96
+        }
+      ]
+    },
+    "punch_light": {
+      "row": 5,
+      "frames": 3,
+      "fps": 14,
+      "loop": false,
+      "label": "puño ligero",
+      "rects": [
+        {
+          "x": 0,
+          "y": 480,
+          "w": 96,
+          "h": 96
+        },
+        {
+          "x": 96,
+          "y": 480,
+          "w": 96,
+          "h": 96
+        },
+        {
+          "x": 192,
+          "y": 480,
+          "w": 96,
+          "h": 96
+        }
+      ],
+      "activeFrame": 1,
+      "hitPoint": {
+        "x": 67,
+        "y": 68
+      }
+    },
+    "punch_heavy": {
+      "row": 6,
+      "frames": 4,
+      "fps": 12,
+      "loop": false,
+      "label": "puño fuerte",
+      "rects": [
+        {
+          "x": 0,
+          "y": 576,
+          "w": 96,
+          "h": 96
+        },
+        {
+          "x": 96,
+          "y": 576,
+          "w": 96,
+          "h": 96
+        },
+        {
+          "x": 192,
+          "y": 576,
+          "w": 96,
+          "h": 96
+        },
+        {
+          "x": 288,
+          "y": 576,
+          "w": 96,
+          "h": 96
+        }
+      ],
+      "activeFrame": 2,
+      "hitPoint": {
+        "x": 72,
+        "y": 71
+      }
+    },
+    "kick_light": {
+      "row": 7,
+      "frames": 3,
+      "fps": 14,
+      "loop": false,
+      "label": "patada ligera",
+      "rects": [
+        {
+          "x": 0,
+          "y": 672,
+          "w": 96,
+          "h": 96
+        },
+        {
+          "x": 96,
+          "y": 672,
+          "w": 96,
+          "h": 96
+        },
+        {
+          "x": 192,
+          "y": 672,
+          "w": 96,
+          "h": 96
+        }
+      ],
+      "activeFrame": 1,
+      "hitPoint": {
+        "x": 63,
+        "y": 76
+      }
+    },
+    "kick_heavy": {
+      "row": 8,
+      "frames": 4,
+      "fps": 12,
+      "loop": false,
+      "label": "patada fuerte",
+      "rects": [
+        {
+          "x": 0,
+          "y": 768,
+          "w": 96,
+          "h": 96
+        },
+        {
+          "x": 96,
+          "y": 768,
+          "w": 96,
+          "h": 96
+        },
+        {
+          "x": 192,
+          "y": 768,
+          "w": 96,
+          "h": 96
+        },
+        {
+          "x": 288,
+          "y": 768,
+          "w": 96,
+          "h": 96
+        }
+      ],
+      "activeFrame": 2,
+      "hitPoint": {
+        "x": 59,
+        "y": 62
+      }
+    },
+    "sweep": {
+      "row": 9,
+      "frames": 3,
+      "fps": 12,
+      "loop": false,
+      "label": "barrida",
+      "rects": [
+        {
+          "x": 0,
+          "y": 864,
+          "w": 96,
+          "h": 96
+        },
+        {
+          "x": 96,
+          "y": 864,
+          "w": 96,
+          "h": 96
+        },
+        {
+          "x": 192,
+          "y": 864,
+          "w": 96,
+          "h": 96
+        }
+      ],
+      "activeFrame": 1,
+      "hitPoint": {
+        "x": 64,
+        "y": 87
+      }
+    },
+    "special": {
+      "row": 10,
+      "frames": 4,
+      "fps": 10,
+      "loop": false,
+      "label": "especial (lanza proyectil)",
+      "rects": [
+        {
+          "x": 0,
+          "y": 960,
+          "w": 96,
+          "h": 96
+        },
+        {
+          "x": 96,
+          "y": 960,
+          "w": 96,
+          "h": 96
+        },
+        {
+          "x": 192,
+          "y": 960,
+          "w": 96,
+          "h": 96
+        },
+        {
+          "x": 288,
+          "y": 960,
+          "w": 96,
+          "h": 96
+        }
+      ],
+      "activeFrame": 2,
+      "projectileSpawn": {
+        "x": 75,
+        "y": 63
+      }
+    },
+    "hit": {
+      "row": 11,
+      "frames": 2,
+      "fps": 10,
+      "loop": false,
+      "label": "golpe recibido",
+      "rects": [
+        {
+          "x": 0,
+          "y": 1056,
+          "w": 96,
+          "h": 96
+        },
+        {
+          "x": 96,
+          "y": 1056,
+          "w": 96,
+          "h": 96
+        }
+      ]
+    },
+    "ko": {
+      "row": 12,
+      "frames": 3,
+      "fps": 6,
+      "loop": false,
+      "label": "KO",
+      "rects": [
+        {
+          "x": 0,
+          "y": 1152,
+          "w": 96,
+          "h": 96
+        },
+        {
+          "x": 96,
+          "y": 1152,
+          "w": 96,
+          "h": 96
+        },
+        {
+          "x": 192,
+          "y": 1152,
+          "w": 96,
+          "h": 96
+        }
+      ]
+    },
+    "victory": {
+      "row": 13,
+      "frames": 3,
+      "fps": 6,
+      "loop": true,
+      "label": "victoria",
+      "rects": [
+        {
+          "x": 0,
+          "y": 1248,
+          "w": 96,
+          "h": 96
+        },
+        {
+          "x": 96,
+          "y": 1248,
+          "w": 96,
+          "h": 96
+        },
+        {
+          "x": 192,
+          "y": 1248,
+          "w": 96,
+          "h": 96
+        }
+      ]
+    },
+    "projectile": {
+      "row": 14,
+      "frames": 3,
+      "fps": 12,
+      "loop": true,
+      "label": "proyectil",
+      "rects": [
+        {
+          "x": 0,
+          "y": 1344,
+          "w": 96,
+          "h": 96
+        },
+        {
+          "x": 96,
+          "y": 1344,
+          "w": 96,
+          "h": 96
+        },
+        {
+          "x": 192,
+          "y": 1344,
+          "w": 96,
+          "h": 96
+        }
+      ],
+      "center": {
+        "x": 48,
+        "y": 48
+      }
+    },
+    "fx_hit": {
+      "row": 15,
+      "frames": 3,
+      "fps": 18,
+      "loop": false,
+      "label": "chispa de impacto",
+      "rects": [
+        {
+          "x": 0,
+          "y": 1440,
+          "w": 96,
+          "h": 96
+        },
+        {
+          "x": 96,
+          "y": 1440,
+          "w": 96,
+          "h": 96
+        },
+        {
+          "x": 192,
+          "y": 1440,
+          "w": 96,
+          "h": 96
+        }
+      ]
+    }
+  }
+}
