@@ -1,0 +1,12 @@
+# Godot: caché e importaciones que se regeneran solas
+.godot/
+*.translation
+
+# Exportaciones del juego (builds)
+build/
+export/
+
+# Editor y sistema
+.vscode/
+.idea/
+.DS_Store
