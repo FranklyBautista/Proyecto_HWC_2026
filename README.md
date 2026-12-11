@@ -1,4 +1,4 @@
-﻿# Chigüire — La Torre del Código
+# Chigüire — La Torre del Código
 
 Juego de pelea 1 contra 1 para el **Hello World Cup 2026 · Reto A**. El chigüire sube una torre de 4 combates; el último es el jefe final.
 
@@ -8,6 +8,8 @@ Juego de pelea 1 contra 1 para el **Hello World Cup 2026 · Reto A**. El chigüi
 npm install
 npm run dev      # abre http://localhost:5173 (también visible en la red local)
 npm run build    # versión final en dist/
+npm test         # pruebas de la lógica pura (dificultad e IA)
+npm run dificultad   # tabla con la dificultad de cada piso
 ```
 
 Atajo de desarrollo: `?scene=Tower&level=2` abre la torre con 2 rivales vencidos y fija el avance en 2 (también `?scene=Versus&level=3`).
@@ -35,7 +37,7 @@ npm test         # pruebas de la lógica de combate (golpes y daño)
 - [ ] Imágenes de escenarios y del menú (ver [`docs/arte-prompts.md`](docs/arte-prompts.md)); si faltan, se usa el fondo de cuadrícula
 - [x] Combate 1 contra 1: moverse, saltar, agacharse, 4 golpes, bloqueo, vida, KO y resultado
 - [x] Rivales con 3 comportamientos: agresivo (presiona, se retira, salta), defensivo (mantiene distancia, bloquea y contraataca) y mixto; cada piso tiene su sprite
-- [ ] Algoritmo de dificultad progresiva (ver abajo)
+- [x] Dificultad progresiva: curva por piso, estilo de cada rival, jefe que se enfurece y ayuda al perder (ver abajo)
 - [ ] Siguiente: game over con reinicio, récords, audio, jefe con patrones
 
 ## Estructura
@@ -56,22 +58,28 @@ src/
   ai/                aggressive.js · defensive.js · index.js (createBrain y el modo mixto)
   data/moves.js      tabla de golpes: daño, alcance, aturdimiento
 public/assets/sprites/  hojas de sprites 96×96 con su JSON de animaciones (capibara, mariposa, rata, perro mecánico y pajarito)
+scripts/tabla-dificultad.js  `npm run dificultad`: tabla con la dificultad de cada piso
 ```
 
 Sprites por piso: 1 mariposa · 2 rata · 3 perro mecánico · jefe: pajarito (con cambio de color y resplandor rojo). Se declaran en `src/data/fighters.js`, junto con el `behavior` de cada rival.
 
-## Dificultad progresiva (para aplicar el algoritmo)
+## Dificultad progresiva
 
-Toda la dificultad sale de **una sola función**: `getDifficulty(level)` en [`src/systems/difficulty.js`](src/systems/difficulty.js). `level` va de 0 (primer piso) a 3 (jefe) y devuelve:
+Toda la dificultad sale de **una sola función**: `getDifficulty(level, { style, retries })` en [`src/systems/difficulty.js`](src/systems/difficulty.js). Los cerebros (`src/ai/`) y la escena de combate no llevan números propios. El algoritmo:
 
-| Campo | Qué controla |
-|---|---|
-| `rivalHp` | vida del rival |
-| `attackCooldown` | ms entre ataques del rival |
-| `reactionMs` | ms que tarda el rival defensivo en reaccionar para bloquear |
-| `blockChance` | probabilidad (0 a 1) de que el defensivo bloquee un ataque |
-| `aggression` | tendencia (0 a 1) del agresivo a presionar y a saltar hacia el jugador |
+1. **Curva por piso:** cada parámetro va del rival más fácil (piso 1) al más difícil (piso 3) con una curva suave.
+2. **Estilo del rival:** el `behavior` de `fighters.js` ajusta la curva; el agresivo presiona más y bloquea menos, el defensivo al revés y el mixto usa la curva tal cual.
+3. **Jefe:** valores propios y, con menos de la mitad de vida, se **enfurece** (aviso en pantalla): ataca más seguido y bloquea menos.
+4. **Ayuda al perder:** cada derrota en un piso lo hace un 15 % más fácil, hasta 3 derrotas; ganar lo reinicia.
 
-Para aplicar el algoritmo basta con **cambiar el cuerpo de `getDifficulty`**: ni los cerebros (`src/ai/`) ni la escena de combate llevan números de dificultad propios. Respeta los límites (`blockChance` y `aggression` entre 0 y 1) y ejecuta `npm test`: `src/systems/difficulty.test.js` comprueba que el nivel 3 sea más difícil que el 0 y que las fórmulas documentadas se cumplan, así que habrá que actualizar esos tests si cambian las fórmulas. Cuánto daño hace cada golpe está aparte, en `src/data/moves.js`.
+| | Piso 1 (agresivo) | Piso 2 (defensivo) | Piso 3 (mixto) | Jefe | Jefe enfurecido |
+|---|---|---|---|---|---|
+| Vida (`rivalHp`) | 90 | 99 | 110 | 150 | 150 |
+| Reacción (`reactionMs`) | 420 | 324 | 200 | 160 | 160 |
+| Entre ataques (`attackCooldown`) | 1615 | 1611 | 900 | 750 | 600 |
+| Bloquea (`blockChance`) | 10 % | 42 % | 55 % | 60 % | 45 % |
+| Presiona (`aggression`) | 0.55 | 0.33 | 0.65 | 0.60 | 0.85 |
+
+`npm run dificultad` imprime la tabla completa (con `-- 3`, tras 3 derrotas) y `npm test` comprueba que cada piso sea más difícil que el anterior. El perfil trae más parámetros (castigo, antiaéreo, errores, daño, velocidad y un ajuste en vivo de ±10 %) que la IA todavía no usa. Detalles en `openspec/changes/dificultad-torre/design.md`.
 
 **Stack:** JavaScript, Phaser 3, Vite.

@@ -5,7 +5,7 @@ import { PLAYER_HP } from '../data/moves.js';
 import { Fighter, ARENA } from '../entities/Fighter.js';
 import { createPlayerControls } from '../systems/controls.js';
 import { createBrain } from '../ai/index.js';
-import { getDifficulty } from '../systems/difficulty.js';
+import { getDifficulty, BOSS_PHASE_2_AT } from '../systems/difficulty.js';
 import { rectsOverlap, BODY_HALF_W } from '../systems/combat.js';
 import { onAnyInput, blink } from '../input.js';
 import { createBackdrop } from '../backdrop.js';
@@ -30,6 +30,10 @@ export class FightScene extends Phaser.Scene {
     this.phase = 'intro';
     this.leaving = false;
     const rivalData = TOWER[level];
+    // Dificultad del piso: curva, estilo del rival y ayuda por derrotas previas en este piso.
+    const retries = this.registry.get('retries')?.[level] ?? 0;
+    this.difficulty = getDifficulty(level, { floors: TOWER.length, style: rivalData.behavior, retries });
+    this.enraged = false;
 
     this.updateBackdrop = createBackdrop(this, { rainAlpha: 0.06, image: `stage_${rivalData.stage}`, shade: 0.3 });
     this.cameras.main.fadeIn(250, 0, 0, 0);
@@ -42,12 +46,12 @@ export class FightScene extends Phaser.Scene {
       floorY: FLOOR,
       facing: -1,
       scale: rivalData.boss ? 3.6 : SCALE,
-      maxHp: getDifficulty(level).rivalHp,
+      maxHp: this.difficulty.rivalHp,
     });
     this.shadows = [this.player, this.rival].map((f) => this.add.ellipse(f.x, FLOOR, 150, 20, 0x000000, 0.45).setDepth(-1));
 
     this.controls = createPlayerControls(this);
-    this.brain = createBrain(rivalData.behavior, { level });
+    this.brain = createBrain(rivalData.behavior, { level, difficulty: this.difficulty });
 
     this.hud = this.add.graphics().setDepth(20);
     this.drawHudLabels(rivalData, level);
@@ -123,6 +127,7 @@ export class FightScene extends Phaser.Scene {
     if (fighting) {
       this.resolveHit(this.player, this.rival);
       this.resolveHit(this.rival, this.player);
+      this.checkEnrage();
       if (this.rival.isKO) this.finish(true);
       else if (this.player.isKO) this.finish(false);
     }
@@ -168,12 +173,38 @@ export class FightScene extends Phaser.Scene {
     b.x = Phaser.Math.Clamp(b.x + push * dir, ARENA.min, ARENA.max);
   }
 
+  /** El jefe se enfurece una vez al bajar de la mitad de vida: cambia a su perfil de fase 2. */
+  checkEnrage() {
+    const phase2 = this.difficulty.phase2;
+    if (!phase2 || this.enraged || this.rival.isKO || this.rival.hp / this.rival.maxHp >= BOSS_PHASE_2_AT) return;
+    this.enraged = true;
+    this.brain = createBrain(TOWER[this.level].behavior, { level: this.level, difficulty: phase2 });
+    this.cameras.main.shake(300, 0.01);
+    this.cameras.main.flash(200, 255, 40, 80);
+    const text = this.add
+      .text(CX, 150, '¡ENFURECIDO!', textStyle(28, COLORS.red, { stroke: '#000', strokeThickness: 8 }))
+      .setOrigin(0.5)
+      .setDepth(30)
+      .setScale(2)
+      .setAlpha(0);
+    this.tweens.add({ targets: text, scale: 1, alpha: 1, duration: 250, ease: 'Back.Out' });
+    this.tweens.add({ targets: text, alpha: 0, delay: 1100, duration: 300, onComplete: () => text.destroy() });
+  }
+
+  /** Derrotas por piso: cada una hace ese piso más fácil (ver difficulty.js); ganar las reinicia. */
+  countRetry(playerWon) {
+    const retries = { ...(this.registry.get('retries') ?? {}) };
+    retries[this.level] = playerWon ? 0 : (retries[this.level] ?? 0) + 1;
+    this.registry.set('retries', retries);
+  }
+
   // --- Fin del combate -----------------------------------------------------
 
   finish(playerWon) {
     if (this.phase === 'over') return;
     this.phase = 'over';
     const last = TOWER.length - 1;
+    this.countRetry(playerWon);
 
     if (playerWon) {
       this.player.win();
