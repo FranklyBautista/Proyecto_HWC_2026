@@ -1,6 +1,8 @@
 import { addFighter } from '../fx.js';
+import { COLORS } from '../config.js';
 import { MOVES, BLOCK_FACTOR } from '../data/moves.js';
 import { bodyBox, attackBox, calcDamage, applyDamage } from '../systems/combat.js';
+import { tickBuffs } from '../systems/powerups.js';
 import { whooshSound } from '../systems/sfx.js';
 import { playSfx } from '../audio.js';
 
@@ -50,8 +52,11 @@ export class Fighter {
     this.scale = scale;
     this.maxHp = maxHp;
     this.hp = maxHp;
-    this.damageMult = damageMult;
-    this.speedMult = speedMult;
+    this.baseDamageMult = damageMult;
+    this.baseSpeedMult = speedMult;
+    this.damageBoost = 1;
+    this.speedBoost = 1;
+    this.buffs = {};
     this.jumpDir = 0; // dirección tomada al despegar (-1, 0 o 1)
 
     this.state = 'idle';
@@ -66,8 +71,34 @@ export class Fighter {
     this.bufAttackT = 0;
     this.bufJumpT = 0;
 
+    // Juice visual: escala elástica (squash & stretch), estela y escudo de bloqueo.
+    this.sx = 1;
+    this.sy = 1;
+    this.ghostTimer = 0;
+
     this.sprite = addFighter(scene, x, floorY, data, { scale, flip: facing < 0 });
+    this.shield = scene.add
+      .rectangle(x, floorY - 78, 8, 92, COLORS.cyanHex, 0.72)
+      .setStrokeStyle(2, 0xdcfaff, 0.9)
+      .setDepth(12)
+      .setVisible(false);
     this.currentAnim = 'idle';
+  }
+
+  get damageMult() {
+    return this.baseDamageMult * this.damageBoost;
+  }
+
+  set damageMult(v) {
+    this.baseDamageMult = v;
+  }
+
+  get speedMult() {
+    return this.baseSpeedMult * this.speedBoost;
+  }
+
+  set speedMult(v) {
+    this.baseSpeedMult = v;
   }
 
   get isKO() {
@@ -83,6 +114,9 @@ export class Fighter {
   update(dt, intent, foe) {
     const s = dt / 1000;
     this.timer = Math.max(0, this.timer - dt);
+    const buffState = tickBuffs(this, dt);
+    this.speedBoost = buffState.speedBoost;
+    this.damageBoost = buffState.damageBoost;
     this.readBuffers(dt, intent);
 
     if (this.state !== 'ko' && this.state !== 'victory') {
@@ -103,7 +137,11 @@ export class Fighter {
     }
 
     this.physics(s);
-    this.sprite.setPosition(this.x, this.y).setFlipX(this.facing < 0);
+    this.updateJuice(dt);
+    this.sprite
+      .setPosition(this.x, this.y)
+      .setFlipX(this.facing < 0)
+      .setScale(this.scale * this.sx, this.scale * this.sy);
   }
 
   // --- Órdenes -------------------------------------------------------------
@@ -146,6 +184,8 @@ export class Fighter {
     this.jumpDir = dir;
     this.state = 'jump';
     this.vy = -JUMP_SPEED;
+    this.squash(0.88, 1.13);
+    this.spawnDust(this.x, this.floorY, 4);
     this.force('jump');
     playSfx(this.scene, 'jump', { x: this.x });
   }
@@ -156,6 +196,10 @@ export class Fighter {
     this.state = 'attack';
     this.move = MOVES[id];
     this.didHit = false;
+    if (id.endsWith('_heavy') || id === 'special') {
+      this.squash(1.1, 0.92);
+      this.spawnAfterimage(id === 'special' ? COLORS.orangeHex : (this.data.accentHex ?? COLORS.cyanHex));
+    }
     this.force(this.move.anim);
     playSfx(this.scene, whooshSound(this.move), { x: this.x });
   }
@@ -164,11 +208,27 @@ export class Fighter {
 
   /** Caja del golpe, solo durante el cuadro activo de la animación y si aún no acertó. */
   getAttackBox() {
-    if (this.state !== 'attack' || this.didHit) return null;
+    if (this.state !== 'attack' || this.didHit || this.move.projectile) return null;
     const info = this.meta.animations[this.move.anim];
     const frame = (this.sprite.anims.currentFrame?.index ?? 1) - 1; // 0 = primer cuadro
     if (frame !== info.activeFrame) return null;
     return attackBox(this.x, this.y, this.facing, info.hitPoint, this.meta.origin, this.move.hitSize, this.scale);
+  }
+
+  /** Si el ataque actual lanza proyectil y llegó a su cuadro activo, devuelve el punto de salida una sola vez. */
+  consumeProjectileSpawn() {
+    if (this.state !== 'attack' || this.didHit || !this.move?.projectile) return null;
+    const info = this.meta.animations[this.move.anim];
+    const frame = (this.sprite.anims.currentFrame?.index ?? 1) - 1;
+    if (frame !== info.activeFrame) return null;
+    this.didHit = true;
+    const pt = info.projectileSpawn ?? { x: 68, y: 66 };
+    return {
+      x: this.x + (pt.x - this.meta.origin.x) * this.scale * this.facing,
+      y: this.y + (pt.y - this.meta.origin.y) * this.scale,
+      facing: this.facing,
+      move: this.move,
+    };
   }
 
   /** Caja del cuerpo: donde puede recibir golpes. */
@@ -197,7 +257,10 @@ export class Fighter {
     if (!blocked) {
       this.state = 'hit';
       this.timer = move.hitstun;
+      this.squash(0.86, 1.12);
       this.force('hit');
+    } else {
+      this.squash(0.92, 1.06);
     }
     return { damage, blocked, ko: false };
   }
@@ -225,6 +288,8 @@ export class Fighter {
       if (this.y >= this.floorY) {
         this.y = this.floorY;
         this.vy = 0;
+        this.squash(1.14, 0.86);
+        this.spawnDust(this.x, this.floorY, 5);
         playSfx(this.scene, 'land', { x: this.x });
         if (this.state === 'jump') {
           this.state = 'idle';
@@ -233,6 +298,66 @@ export class Fighter {
       }
     }
     this.x = Math.min(Math.max(this.x, ARENA.min), ARENA.max);
+  }
+
+  // --- Juice visual (squash & stretch, afterimage, polvo, escudo) ----------
+
+  squash(sx, sy) {
+    this.sx = sx;
+    this.sy = sy;
+  }
+
+  updateJuice(dt) {
+    // Vuelve suavemente a escala 1×1.
+    const k = Math.min(1, (dt / 1000) * 14);
+    this.sx += (1 - this.sx) * k;
+    this.sy += (1 - this.sy) * k;
+
+    // Escudo pixelado cian frente al luchador mientras bloquea.
+    const blocking = this.state === 'block';
+    this.shield.setVisible(blocking);
+    if (blocking) {
+      this.shield.setPosition(this.x + this.facing * 52, this.y - 78);
+    }
+
+    // Estela fantasma continua cuando tiene TURBO o OVERCLOCK activo y se mueve/ataca.
+    this.ghostTimer -= dt;
+    const moving = this.state === 'walk' || this.state === 'jump' || this.state === 'attack';
+    if (this.ghostTimer <= 0 && moving && (this.speedBoost > 1 || this.damageBoost > 1)) {
+      this.ghostTimer = 90;
+      this.spawnAfterimage(this.damageBoost > 1 ? COLORS.orangeHex : COLORS.cyanHex);
+    }
+  }
+
+  /** Copia fantasma translúcida que se desvanece detrás del luchador. */
+  spawnAfterimage(tint = COLORS.cyanHex) {
+    const frameName = this.sprite.frame?.name ?? 0;
+    const ghost = this.scene.add
+      .image(this.x, this.y, this.sheet, frameName)
+      .setOrigin(this.sprite.originX, this.sprite.originY)
+      .setScale(this.scale * this.sx, this.scale * this.sy)
+      .setFlipX(this.facing < 0)
+      .setTintFill(tint)
+      .setAlpha(0.42)
+      .setDepth(this.sprite.depth - 1);
+    this.scene.tweens.add({ targets: ghost, alpha: 0, duration: 140, onComplete: () => ghost.destroy() });
+  }
+
+  /** Cuadritos de polvo pixelado al despegar o aterrizar. */
+  spawnDust(x, y, count = 4) {
+    for (let i = 0; i < count; i++) {
+      const sz = 4 + (i % 2) * 3;
+      const dx = (i - (count - 1) / 2) * 18;
+      const p = this.scene.add.rectangle(x + dx, y - 4, sz, sz, 0xd0e4f7, 0.75).setDepth(1);
+      this.scene.tweens.add({
+        targets: p,
+        x: x + dx * 2.1,
+        y: y - 10 - (i % 3) * 6,
+        alpha: 0,
+        duration: 240,
+        onComplete: () => p.destroy(),
+      });
+    }
   }
 
   /** Animación en bucle: solo se reinicia si cambia. */

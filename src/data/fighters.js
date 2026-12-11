@@ -66,7 +66,7 @@ export const TOWER = [
     accent: '#ff4466',
     accentHex: 0xff4466,
     boss: true,
-    behavior: 'mixed',
+    behavior: 'boss',
     skin: { hue: 290, saturate: 0.2, brightness: 0.8, glow: 0xff2255 },
   },
 ];

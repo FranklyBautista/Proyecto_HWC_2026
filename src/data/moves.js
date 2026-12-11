@@ -17,6 +17,7 @@ export const MOVES = {
   punch_heavy: { anim: 'punch_heavy', damage: 13, hitSize: { w: 20, h: 26 }, hitstun: 380, knockback: 300, recovery: 160 },
   kick_light: { anim: 'kick_light', damage: 8, hitSize: { w: 18, h: 22 }, hitstun: 290, knockback: 200, recovery: 90 },
   kick_heavy: { anim: 'kick_heavy', damage: 15, hitSize: { w: 22, h: 26 }, hitstun: 400, knockback: 340, recovery: 200 },
+  special: { anim: 'special', projectile: true, speed: 390, damage: 11, hitSize: { w: 20, h: 20 }, hitstun: 300, knockback: 220, recovery: 220 },
 };
 
 /** Ataques que puede lanzar la IA, con su "peso" (más peso = más probable). */
