@@ -9,7 +9,9 @@ import { getDifficulty, BOSS_PHASE_2_AT } from '../systems/difficulty.js';
 import { rectsOverlap, BODY_HALF_W } from '../systems/combat.js';
 import { onAnyInput, blink } from '../input.js';
 import { createBackdrop } from '../backdrop.js';
-import { winLevel } from '../progress.js';
+import { winLevel, getMaxLevel, getRun, saveRun } from '../progress.js';
+import { scoreFight, applyFight, isGameOver, finalBonus } from '../systems/score.js';
+import { addLives, addScore } from '../hud.js';
 
 const CX = GAME_WIDTH / 2;
 const FLOOR = 430;
@@ -34,6 +36,10 @@ export class FightScene extends Phaser.Scene {
     const retries = this.registry.get('retries')?.[level] ?? 0;
     this.difficulty = getDifficulty(level, { floors: TOWER.length, style: rivalData.behavior, retries });
     this.enraged = false;
+    // Un piso por debajo del más alto abierto es una revancha: no da puntos.
+    this.rematch = level < getMaxLevel();
+    this.run = getRun();
+    this.fightMs = 0;
 
     this.updateBackdrop = createBackdrop(this, { rainAlpha: 0.06, image: `stage_${rivalData.stage}`, shade: 0.3 });
     this.cameras.main.fadeIn(250, 0, 0, 0);
@@ -57,8 +63,8 @@ export class FightScene extends Phaser.Scene {
     this.drawHudLabels(rivalData, level);
     this.showIntro();
 
-    // ESC abandona el combate (cuenta como no haber ganado).
-    this.input.keyboard.once('keydown-ESC', () => this.exit());
+    // ESC abandona el combate: cuenta como derrota (si no, se podría huir sin perder vida).
+    this.input.keyboard.once('keydown-ESC', () => this.finish(false, { abandoned: true }));
   }
 
   // --- Dibujo --------------------------------------------------------------
@@ -79,6 +85,13 @@ export class FightScene extends Phaser.Scene {
       .text(CX, GAME_HEIGHT - 16, 'A/D MOVER · W SALTAR · S AGACHAR · J/K PUÑO · U/I PATADA · L BLOQUEAR', textStyle(8, COLORS.dim))
       .setOrigin(0.5)
       .setDepth(21);
+
+    // Puntos y vidas de la partida, bajo la barra del chigüire.
+    addScore(this, BAR.pad + BAR.w, BAR.y + 27, this.run.score, { originX: 1, size: 8 });
+    addLives(this, BAR.pad, BAR.y + 52, this.run.lives, { size: 20 });
+    if (this.rematch) {
+      this.add.text(CX, BAR.y + 22, 'REVANCHA: SIN PUNTOS', textStyle(8, COLORS.dim)).setOrigin(0.5, 0).setDepth(21);
+    }
   }
 
   /** Barras de vida: la del chigüire a la izquierda, la del rival a la derecha. */
@@ -117,6 +130,7 @@ export class FightScene extends Phaser.Scene {
     const dt = Math.min(delta, 50); // un tirón de la pestaña no debe teletransportar a nadie
 
     const fighting = this.phase === 'fight';
+    if (fighting) this.fightMs += dt;
     const playerIntent = fighting ? this.controls() : {};
     const rivalIntent = fighting ? this.brain(this.rival, this.player, dt) : {};
 
@@ -200,7 +214,11 @@ export class FightScene extends Phaser.Scene {
 
   // --- Fin del combate -----------------------------------------------------
 
-  finish(playerWon) {
+  /**
+   * Fin del combate: puntaje, vidas y adónde se va después
+   * (torre, o GameOver si se acabaron las vidas o se venció al jefe).
+   */
+  finish(playerWon, { abandoned = false } = {}) {
     if (this.phase === 'over') return;
     this.phase = 'over';
     const last = TOWER.length - 1;
@@ -215,30 +233,91 @@ export class FightScene extends Phaser.Scene {
       this.registry.set('towerLevel', this.level); // vuelve a intentar el mismo rival
     }
 
-    const title = playerWon ? (this.level === last ? '¡TORRE COMPLETADA!' : 'GANASTE') : 'PERDISTE';
+    const fight = scoreFight({
+      level: this.level,
+      won: playerWon,
+      damageDealt: this.rival.maxHp - Math.max(0, this.rival.hp),
+      damageTaken: this.player.maxHp - Math.max(0, this.player.hp),
+      playerHpRatio: Math.max(0, this.player.hp) / this.player.maxHp,
+      seconds: this.fightMs / 1000,
+      rematch: this.rematch,
+    });
+    const run = applyFight(this.run, fight, playerWon);
+    saveRun(run);
+
+    const towerDone = playerWon && this.level === last;
+    const gameOver = !playerWon && isGameOver(run);
+    let next = { key: 'Tower' };
+    if (towerDone || gameOver) {
+      const bonus = towerDone ? finalBonus(run) : 0;
+      const items = bonus ? [{ id: 'vidas', label: 'VIDAS RESTANTES', points: bonus }] : [];
+      next = {
+        key: 'GameOver',
+        data: { victory: towerDone, score: run.score + bonus, floor: this.level, items, lives: run.lives },
+      };
+    }
+
+    // Panel oscuro detrás del resultado, para leerlo sobre los luchadores.
+    const shade = this.add.rectangle(CX, 272, GAME_WIDTH, 290, 0x070c1f, 0.75).setDepth(29).setAlpha(0);
+    this.tweens.add({ targets: shade, alpha: 1, duration: 300, delay: 400 });
+
+    const title = abandoned ? 'ABANDONASTE' : playerWon ? (towerDone ? '¡TORRE COMPLETADA!' : 'GANASTE') : 'PERDISTE';
     const color = playerWon ? COLORS.orange : COLORS.red;
     const result = this.add
-      .text(CX, 210, title, textStyle(40, color, { stroke: '#000', strokeThickness: 10 }))
+      .text(CX, 170, title, textStyle(40, color, { stroke: '#000', strokeThickness: 10 }))
       .setOrigin(0.5)
       .setDepth(30)
       .setScale(0.3)
       .setAlpha(0);
     this.tweens.add({ targets: result, scale: 1, alpha: 1, duration: 400, ease: 'Back.Out', delay: 500 });
+    this.time.delayedCall(800, () => this.showScore(fight, run, playerWon));
 
     const prompt = this.add
-      .text(CX, 290, 'PRESIONA CUALQUIER BOTON', textStyle(12, COLORS.text, { stroke: '#000', strokeThickness: 4 }))
+      .text(CX, 380, 'PRESIONA CUALQUIER BOTON', textStyle(12, COLORS.text, { stroke: '#000', strokeThickness: 4 }))
       .setOrigin(0.5)
       .setDepth(30)
       .setAlpha(0);
-    this.time.delayedCall(1400, () => blink(this, prompt.setAlpha(1)));
-    onAnyInput(this, () => this.exit(), { delay: 1400 });
+    this.time.delayedCall(1600, () => blink(this, prompt.setAlpha(1)));
+    onAnyInput(this, () => this.exit(next.key, next.data), { delay: 1600 });
   }
 
-  /** Vuelve a la torre con un fundido. */
-  exit() {
+  /** Desglose de puntos del combate, total de la partida y vidas. */
+  showScore(fight, run, playerWon) {
+    const outline = { stroke: '#000', strokeThickness: 4 };
+    const panel = this.add.container(0, 0).setDepth(30).setAlpha(0);
+    let lines = fight.items;
+    if (fight.rematch) lines = [{ label: 'REVANCHA', points: null }];
+    else if (!lines.length) lines = [{ label: 'GOLPES', points: 0 }];
+    const top = 222;
+    lines.forEach((item, i) => {
+      const y = top + i * 18;
+      panel.add(this.add.text(CX - 150, y, item.label, textStyle(10, COLORS.text, outline)).setOrigin(0, 0.5));
+      const value = item.points === null ? 'SIN PUNTOS' : `+${item.points}`;
+      panel.add(this.add.text(CX + 150, y, value, textStyle(10, COLORS.cyan, outline)).setOrigin(1, 0.5));
+    });
+    const totalY = top + lines.length * 18 + 14;
+    panel.add(addScore(this, CX, totalY, run.score, { originX: 0.5, size: 12, depth: 30 }));
+    this.tweens.add({ targets: panel, alpha: 1, duration: 300 });
+
+    // Vidas: al perder, la que se va parpadea y se apaga.
+    const faces = addLives(this, CX, totalY + 30, playerWon ? run.lives : run.lives + 1, { align: 'center', depth: 30, size: 24 });
+    if (!playerWon && faces[run.lives]) {
+      this.tweens.add({
+        targets: faces[run.lives],
+        alpha: 0.2,
+        duration: 120,
+        yoyo: true,
+        repeat: 4,
+        onComplete: () => faces[run.lives].setTintFill(0x24304f).setAlpha(0.7),
+      });
+    }
+  }
+
+  /** Sale con un fundido (a la torre o al final de la partida). */
+  exit(key = 'Tower', data) {
     if (this.leaving) return;
     this.leaving = true;
     this.cameras.main.fadeOut(300, 0, 0, 0);
-    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Tower'));
+    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start(key, data));
   }
 }

@@ -7,7 +7,7 @@ Una spec por función, en este orden. Cada una se puede jugar sola.
 | 0 | (hecho) pantalla de inicio, torre y VS | Menú y torre con 4 rivales | Menú |
 | 1 | (hecho) `combate-basico` | Mover, saltar, golpear, bloquear, vida y KO | Base |
 | 2 | (hecho) `ia-rivales` + `dificultad-torre` | IA agresiva, defensiva y mixta; dificultad por piso, jefe enfurecido y ayuda al perder | 2 comportamientos, dificultad creciente |
-| 3 | `game-over-y-puntaje` | Game over, reinicio, puntaje | Game over, reinicio |
+| 3 | (hecho) `game-over-y-puntaje` | 3 vidas, puntaje por combate, game over, torre completada y reinicio | Game over, reinicio |
 | 4 | `records` | Top 5 guardado al cerrar | Récords |
 | 5 | `audio` | Música y efectos | Sonido y música |
 | 6 | `movimientos-especiales` | 2 especiales por personaje y su arte (falta usarlos en el combate); combos aparte | (mejora) |
