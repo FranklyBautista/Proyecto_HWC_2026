@@ -12,7 +12,19 @@ npm run build    # versión final en dist/
 
 Atajo de desarrollo: `?scene=Tower&level=2` abre la torre con 2 rivales vencidos y fija el avance en 2 (también `?scene=Versus&level=3`).
 
-Mientras no exista el combate: en la presentación "VS", la tecla `G` "gana" el piso y abre el siguiente.
+```bash
+npm test         # pruebas de la lógica de combate (golpes y daño)
+```
+
+## Controles
+
+| Acción | Tecla |
+|---|---|
+| Mover / saltar / agacharse | `A` `D` / `W` / `S` (también las flechas) |
+| Puñetazo ligero / fuerte | `J` / `K` |
+| Patada ligera / fuerte | `U` / `I` |
+| Bloquear | `L` (mantener) |
+| Abandonar el combate | `Esc` |
 
 ## Estado
 
@@ -21,7 +33,8 @@ Mientras no exista el combate: en la presentación "VS", la tecla `G` "gana" el 
 - [x] Pisos altos bloqueados (silueta y candado) y avance guardado en el navegador; flechas para elegir piso
 - [x] Presentación "VS" antes de cada combate, con el escenario del piso
 - [ ] Imágenes de escenarios y del menú (ver [`docs/arte-prompts.md`](docs/arte-prompts.md)); si faltan, se usa el fondo de cuadrícula
-- [ ] Combate (siguiente fase)
+- [x] Combate 1 contra 1: moverse, saltar, agacharse, 4 golpes, bloqueo, vida, KO y resultado; el rival es agresivo (más rápido en pisos altos)
+- [ ] Siguiente: rival defensivo, game over con reinicio, récords, audio, jefe con patrones
 
 ## Estructura
 
@@ -33,7 +46,12 @@ src/
   fx.js              sprites, retratos y cambios de color de los personajes
   input.js           "presiona cualquier botón"
   backdrop.js        fondo de cuadrícula con lluvia de código
-  scenes/            Boot · Title · Tower · Versus
+  progress.js        avance guardado en el navegador
+  scenes/            Boot · Title · Tower · Versus · Fight
+  entities/Fighter.js  luchador (máquina de estados) para el jugador y los rivales
+  systems/           combat.js (golpes y daño, con pruebas) · controls.js (teclado)
+  ai/aggressive.js   cerebro del rival agresivo
+  data/moves.js      tabla de golpes: daño, alcance, aturdimiento
 public/assets/sprites/  hojas de sprites 96×96 (capibara y pajarito) con su JSON de animaciones
 ```
 
