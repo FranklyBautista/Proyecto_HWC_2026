@@ -120,7 +120,7 @@ export class TowerScene extends Phaser.Scene {
     } else {
       if (defeated) {
         this.add
-          .text(CX + 118, y + 4, 'K.O.', textStyle(20, COLORS.red, { stroke: '#000', strokeThickness: 4 }))
+          .text(CX + 124, y + 4, 'K.O.', textStyle(16, COLORS.red, { stroke: '#000', strokeThickness: 4 }))
           .setOrigin(0.5)
           .setAngle(-14);
       }

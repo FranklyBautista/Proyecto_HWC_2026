@@ -3,7 +3,7 @@ import { GAME_WIDTH, GAME_HEIGHT, COLORS, FRAME_SIZE, textStyle } from '../confi
 import { TOWER } from '../data/fighters.js';
 import { getMaxLevel, setMaxLevel } from '../progress.js';
 
-const CHARACTERS = ['capibara', 'pajarito'];
+const CHARACTERS = ['capibara', 'mariposa', 'rata', 'perro_mecanico', 'pajarito'];
 /** Recorte de la cabeza dentro del primer cuadro de "idle" (para los retratos). */
 const FACE_RECT = { x: 30, y: 22, w: 48, h: 42 };
 

@@ -39,7 +39,7 @@ export const TOWER = [
     stage: 'piso3',
     sprite: 'perro_mecanico',
     name: 'PERRO ROOT',
-    title: 'Guardián del servidor',
+    title: 'Guardián root',
     behavior: 'mixed',
     skin: { hue: 0 },
   },
