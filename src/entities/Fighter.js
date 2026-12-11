@@ -12,8 +12,12 @@ const GRAVITY = 3000; // px/s²
 const JUMP_SPEED = 1175; // px/s hacia arriba
 const AIR_SPEED = 290; // px/s de avance en el aire
 const BUFFER_MS = 160; // un botón pulsado un poco antes de poder actuar no se pierde
-/** Límites de la arena (px). Con margen, para que un luchador caído en KO no se corte en el borde. */
-export const ARENA = { min: 120, max: 840 };
+/**
+ * Límites de la arena (px). Un luchador caído en KO sobresale hacia atrás hasta 40 px de sprite
+ * (128 px a escala 3,2; 144 px el jefe a 3,6), así que se deja ese margen en cada lado
+ * para que no se corte en el borde de la pantalla (960 px).
+ */
+export const ARENA = { min: 150, max: 810 };
 
 /**
  * Un luchador (el chigüire o un rival).
@@ -57,6 +61,7 @@ export class Fighter {
     this.move = null; // golpe en curso
     this.didHit = false; // el golpe en curso ya acertó (solo duele una vez)
     this.currentAnim = null;
+    this.animSeq = 0; // cuántas animaciones se han reproducido (para el duelo en red)
     this.bufAttack = null;
     this.bufAttackT = 0;
     this.bufJumpT = 0;
@@ -239,6 +244,46 @@ export class Fighter {
   /** Reproduce una animación desde el principio. */
   force(name) {
     this.currentAnim = name;
+    this.animSeq += 1; // sube con cada animación nueva: así el invitado la reinicia aunque se repita
     this.sprite.play(`${this.sheet}_${name}`);
+  }
+
+  // --- Duelo en red --------------------------------------------------------
+  // El anfitrión simula con `update` y envía `snapshot()`; el invitado NO simula:
+  // aplica cada estado recibido con `applySnapshot()` y se acerca a él con `stepRemote()`.
+
+  /** Estado mínimo para dibujar a este luchador en otra pantalla. */
+  snapshot() {
+    return {
+      x: Math.round(this.x * 10) / 10,
+      y: Math.round(this.y * 10) / 10,
+      facing: this.facing,
+      hp: Math.round(this.hp),
+      state: this.state,
+      anim: this.currentAnim,
+      seq: this.animSeq,
+    };
+  }
+
+  /** (Invitado) Toma el estado recibido: vida y estado al instante, posición poco a poco. */
+  applySnapshot(s) {
+    this.targetX = s.x;
+    this.targetY = s.y;
+    this.facing = s.facing;
+    this.hp = s.hp;
+    this.state = s.state;
+    if (s.anim && s.seq !== this.animSeq) {
+      this.animSeq = s.seq;
+      this.currentAnim = s.anim;
+      this.sprite.play(`${this.sheet}_${s.anim}`);
+    }
+  }
+
+  /** (Invitado) Acerca la posición dibujada a la última recibida, para que no se vea a saltos. */
+  stepRemote(factor = 0.35) {
+    const near = (cur, target) => (target === undefined || Math.abs(target - cur) < 0.5 ? (target ?? cur) : cur + (target - cur) * factor);
+    this.x = near(this.x, this.targetX);
+    this.y = near(this.y, this.targetY);
+    this.sprite.setPosition(this.x, this.y).setFlipX(this.facing < 0);
   }
 }

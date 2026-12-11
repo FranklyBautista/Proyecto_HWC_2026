@@ -10,6 +10,7 @@ import { getDifficulty, BOSS_PHASE_2_AT } from '../systems/difficulty.js';
 import { rectsOverlap, BODY_HALF_W } from '../systems/combat.js';
 import { onAnyInput, blink } from '../input.js';
 import { createBackdrop } from '../backdrop.js';
+import { addFace } from '../fx.js';
 import { winLevel, getMaxLevel, getRun, saveRun } from '../progress.js';
 import { scoreFight, applyFight, isGameOver, finalBonus } from '../systems/score.js';
 import { addLives, addScore } from '../hud.js';
@@ -19,7 +20,7 @@ import { playSfx } from '../audio.js';
 const CX = GAME_WIDTH / 2;
 const FLOOR = 430;
 const SCALE = 3.2;
-const BAR = { w: 380, h: 22, y: 34, pad: 40 };
+const BAR = { w: 330, h: 22, y: 36, pad: 86 };
 
 /**
  * El combate 1 contra 1.
@@ -65,6 +66,10 @@ export class FightScene extends Phaser.Scene {
     this.controls = createPlayerControls(this);
     this.brain = createBrain(rivalData.behavior, { level, difficulty: this.difficulty });
 
+    this.playerLagHp = this.player.maxHp;
+    this.rivalLagHp = this.rival.maxHp;
+    this.hitstop = 0;
+
     this.hud = this.add.graphics().setDepth(20);
     this.drawHudLabels(rivalData, level);
     this.showIntro();
@@ -76,6 +81,7 @@ export class FightScene extends Phaser.Scene {
   // --- Dibujo --------------------------------------------------------------
 
   drawFloor() {
+    if (this.textures.exists(`stage_${TOWER[this.level].stage}`)) return;
     const g = this.add.graphics().setDepth(-5);
     g.fillStyle(COLORS.cyanHex, 0.07).fillRect(0, FLOOR, GAME_WIDTH, GAME_HEIGHT - FLOOR);
     g.lineStyle(2, COLORS.cyanHex, 0.45).lineBetween(0, FLOOR, GAME_WIDTH, FLOOR);
@@ -83,12 +89,20 @@ export class FightScene extends Phaser.Scene {
 
   drawHudLabels(rival, level) {
     const outline = { stroke: '#000', strokeThickness: 4 };
-    this.add.text(BAR.pad, BAR.y + 22, PLAYER.name, textStyle(10, COLORS.text, outline)).setDepth(21);
-    this.add.text(GAME_WIDTH - BAR.pad, BAR.y + 22, rival.name, textStyle(10, COLORS.text, outline)).setOrigin(1, 0).setDepth(21);
-    const tag = rival.boss ? 'JEFE FINAL' : `NIVEL ${level + 1}`;
-    this.add.text(CX, BAR.y, tag, textStyle(10, rival.boss ? COLORS.red : COLORS.cyan, outline)).setOrigin(0.5).setDepth(21);
+    const rivalAccentHex = rival.accentHex ?? (rival.boss ? COLORS.redHex : COLORS.orangeHex);
+
+    // Retratos junto a las barras de vida.
+    this.add.rectangle(46, BAR.y + 4, 52, 48, COLORS.bgDeep, 0.95).setStrokeStyle(2, COLORS.cyanHex).setDepth(20);
+    addFace(this, 46, BAR.y + 6, PLAYER, { scale: 1.05 }).setDepth(21);
+    this.add.rectangle(GAME_WIDTH - 46, BAR.y + 4, 52, 48, COLORS.bgDeep, 0.95).setStrokeStyle(2, rivalAccentHex).setDepth(20);
+    addFace(this, GAME_WIDTH - 46, BAR.y + 6, rival, { scale: 1.05, flip: true }).setDepth(21);
+
+    this.add.text(BAR.pad, BAR.y + 20, PLAYER.name, textStyle(10, COLORS.text, outline)).setDepth(21);
+    this.add.text(GAME_WIDTH - BAR.pad, BAR.y + 20, rival.name, textStyle(10, COLORS.text, outline)).setOrigin(1, 0).setDepth(21);
+    const tag = rival.boss ? 'JEFE' : `PISO ${level + 1}`;
+    this.add.text(CX, BAR.y, tag, textStyle(10, rival.accent ?? COLORS.cyan, outline)).setOrigin(0.5).setDepth(21);
     this.add
-      .text(CX, GAME_HEIGHT - 16, 'A/D MOVER · W SALTAR · S AGACHAR · J/K PUÑO · U/I PATADA · L BLOQUEAR', textStyle(8, COLORS.dim))
+      .text(CX, GAME_HEIGHT - 16, 'FLECHAS MOVER · A/S PUÑO · Z/X PATADA · D BLOQUEAR', textStyle(8, COLORS.dim, outline))
       .setOrigin(0.5)
       .setDepth(21);
 
@@ -100,19 +114,21 @@ export class FightScene extends Phaser.Scene {
     }
   }
 
-  /** Barras de vida: la del chigüire a la izquierda, la del rival a la derecha. */
+  /** Barras de vida con barra de daño retrasado: chigüire a la izquierda, rival a la derecha. */
   drawHud() {
     const g = this.hud;
     g.clear();
-    const bar = (x, ratio, color, fromRight) => {
-      g.fillStyle(0x070c1f, 0.9).fillRect(x, BAR.y - BAR.h / 2, BAR.w, BAR.h);
+    const bar = (x, ratio, lagRatio, color, fromRight) => {
+      g.fillStyle(0x070c1f, 0.92).fillRect(x, BAR.y - BAR.h / 2, BAR.w, BAR.h);
+      const lagW = BAR.w * Phaser.Math.Clamp(lagRatio, 0, 1);
+      g.fillStyle(0xffdf6b, 0.85).fillRect(fromRight ? x + BAR.w - lagW : x, BAR.y - BAR.h / 2, lagW, BAR.h);
       const w = BAR.w * Phaser.Math.Clamp(ratio, 0, 1);
       g.fillStyle(color, 1).fillRect(fromRight ? x + BAR.w - w : x, BAR.y - BAR.h / 2, w, BAR.h);
       g.lineStyle(2, COLORS.panelBorder, 1).strokeRect(x, BAR.y - BAR.h / 2, BAR.w, BAR.h);
     };
-    bar(BAR.pad, this.player.hp / this.player.maxHp, COLORS.cyanHex, false);
-    const rivalColor = TOWER[this.level].boss ? COLORS.redHex : COLORS.orangeHex;
-    bar(GAME_WIDTH - BAR.pad - BAR.w, this.rival.hp / this.rival.maxHp, rivalColor, true);
+    bar(BAR.pad, this.player.hp / this.player.maxHp, this.playerLagHp / this.player.maxHp, COLORS.cyanHex, false);
+    const rivalColor = TOWER[this.level].accentHex ?? (TOWER[this.level].boss ? COLORS.redHex : COLORS.orangeHex);
+    bar(GAME_WIDTH - BAR.pad - BAR.w, this.rival.hp / this.rival.maxHp, this.rivalLagHp / this.rival.maxHp, rivalColor, true);
   }
 
   showIntro() {
@@ -135,6 +151,17 @@ export class FightScene extends Phaser.Scene {
   update(_t, delta) {
     this.updateBackdrop(delta);
     const dt = Math.min(delta, 50); // un tirón de la pestaña no debe teletransportar a nadie
+
+    // La barra de daño retrasado baja suavemente incluso durante el hitstop.
+    const lagStep = (95 * dt) / 1000;
+    this.playerLagHp = Math.max(this.player.hp, this.playerLagHp - lagStep);
+    this.rivalLagHp = Math.max(this.rival.hp, this.rivalLagHp - lagStep);
+
+    if (this.hitstop > 0) {
+      this.hitstop = Math.max(0, this.hitstop - dt);
+      this.drawHud();
+      return;
+    }
 
     const fighting = this.phase === 'fight';
     if (fighting) this.fightMs += dt;
@@ -168,10 +195,23 @@ export class FightScene extends Phaser.Scene {
 
     attacker.didHit = true; // un ataque solo duele una vez
     const result = defender.receiveHit(attacker.move, attacker.facing, attacker.damageMult);
-    playSfx(this, hitSound(attacker.move, result), { x: box.x + box.w / 2 });
-    this.spark(box.x + box.w / 2, box.y + box.h / 2, result.blocked);
+    const hitX = box.x + box.w / 2;
+    const hitY = box.y + box.h / 2;
+    playSfx(this, hitSound(attacker.move, result), { x: hitX });
+    this.spark(hitX, hitY, result.blocked);
     defender.flash();
+    if (result.blocked) {
+      this.floatTag(hitX, hitY - 18, 'BLOQUEO', COLORS.cyan);
+    } else {
+      this.hitstop = result.ko ? 110 : 45;
+    }
     this.cameras.main.shake(result.blocked ? 50 : 90, result.ko ? 0.01 : 0.004);
+  }
+
+  /** Aviso flotante breve sobre el impacto (ej. bloqueo). */
+  floatTag(x, y, label, color) {
+    const t = this.add.text(x, y, label, textStyle(9, color, { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5).setDepth(22);
+    this.tweens.add({ targets: t, y: y - 28, alpha: 0, duration: 480, onComplete: () => t.destroy() });
   }
 
   /** Chispa de impacto (animación `fx_hit` de la hoja de sprites). */
@@ -274,10 +314,12 @@ export class FightScene extends Phaser.Scene {
     const shade = this.add.rectangle(CX, 272, GAME_WIDTH, 290, 0x070c1f, 0.75).setDepth(29).setAlpha(0);
     this.tweens.add({ targets: shade, alpha: 1, duration: 300, delay: 400 });
 
-    const title = abandoned ? 'ABANDONASTE' : playerWon ? (towerDone ? '¡TORRE COMPLETADA!' : 'GANASTE') : 'PERDISTE';
+    const title = abandoned
+      ? 'ABANDONASTE'
+      : playerWon ? (towerDone ? '¡NUCLEO RESTAURADO!' : '¡PISO DESPEJADO!') : 'SISTEMA CAIDO';
     const color = playerWon ? COLORS.orange : COLORS.red;
     const result = this.add
-      .text(CX, 170, title, textStyle(40, color, { stroke: '#000', strokeThickness: 10 }))
+      .text(CX, 170, title, textStyle(towerDone ? 32 : 38, color, { stroke: '#000', strokeThickness: 10 }))
       .setOrigin(0.5)
       .setDepth(30)
       .setScale(0.3)
