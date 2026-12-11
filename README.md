@@ -10,13 +10,17 @@ npm run dev      # abre http://localhost:5173 (también visible en la red local)
 npm run build    # versión final en dist/
 ```
 
-Atajo de desarrollo: `?scene=Tower&level=2` abre la torre con 2 rivales vencidos (también `?scene=Versus&level=3`).
+Atajo de desarrollo: `?scene=Tower&level=2` abre la torre con 2 rivales vencidos y fija el avance en 2 (también `?scene=Versus&level=3`).
+
+Mientras no exista el combate: en la presentación "VS", la tecla `G` "gana" el piso y abre el siguiente.
 
 ## Estado
 
-- [x] Pantalla de inicio con "Presiona cualquier botón" (teclado, clic/toque o gamepad)
+- [x] Pantalla de inicio con "Presiona cualquier botón" (teclado, clic/toque o gamepad); `N` empieza una partida nueva
 - [x] Torre con los 4 rivales (retratos, rival actual, rivales vencidos con K.O.)
-- [x] Presentación "VS" antes de cada combate
+- [x] Pisos altos bloqueados (silueta y candado) y avance guardado en el navegador; flechas para elegir piso
+- [x] Presentación "VS" antes de cada combate, con el escenario del piso
+- [ ] Imágenes de escenarios y del menú (ver [`docs/arte-prompts.md`](docs/arte-prompts.md)); si faltan, se usa el fondo de cuadrícula
 - [ ] Combate (siguiente fase)
 
 ## Estructura
