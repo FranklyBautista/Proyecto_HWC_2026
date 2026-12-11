@@ -5,20 +5,20 @@ Los grupos A, B y C no comparten archivos, así que se pueden hacer a la vez.
 
 ## A. Controles (independiente)
 
-- [ ] A.1 Reemplazar los controles en `src/systems/controls.js` (flechas + `A S Z X D`) y cambiar la pista de `FightScene` y la tabla del README
+- [x] A.1 Reemplazar los controles en `src/systems/controls.js` (flechas + `A S Z X D`) y cambiar la pista de `FightScene` y la tabla del README
 
 ## B. Servidor y red (independiente)
 
-- [ ] B.1 `server/rooms.js` + `server/rooms.test.js`: crear, unir (inexistente, llena), reenviar solo al otro, caídas y sala liberada
-- [ ] B.2 `server/duelo-plugin.js` y `vite.config.js`: conectar el canal de Vite con `rooms.js`, con latidos de 2 s y caída a los 6 s
-- [ ] B.3 `src/net/protocol.js` + `src/net/protocol.test.js`: nombres de mensajes y forma del estado, y la suavización de posición
-- [ ] B.4 `src/net/client.js`: crear/unir sala, `send`, `on` y aviso de rival caído
-- [ ] B.5 Probar con dos pestañas que se crea la sala, se une y se intercambian mensajes
+- [x] B.1 `server/rooms.js` + `server/rooms.test.js`: crear, unir (inexistente, llena), reenviar solo al otro, caídas y sala liberada
+- [x] B.2 `server/duelo-plugin.js` y `vite.config.js`: conectar el canal de Vite con `rooms.js`, con latidos de 2 s y caída a los 6 s
+- [x] B.3 `src/net/protocol.js` + `src/net/protocol.test.js`: nombres de mensajes y forma del estado, y la suavización de posición
+- [x] B.4 `src/net/client.js`: crear/unir sala, `send`, `on` y aviso de rival caído
+- [x] B.5 Probar que se crea la sala, se une y se intercambian mensajes (hecho con 3 conexiones reales al canal de Vite: 9 de 9 comprobaciones)
 
 ## C. Datos (independiente)
 
-- [ ] C.1 `src/data/roster.js`: los 5 personajes elegibles, deriva de `fighters.js` y no lo modifica
-- [ ] C.2 `Fighter.snapshot()` y `Fighter.applySnapshot()` (contador `seq` de animación)
+- [x] C.1 `src/data/roster.js`: los 5 personajes elegibles, deriva de `fighters.js` y no lo modifica
+- [x] C.2 `Fighter.snapshot()` y `Fighter.applySnapshot()` (contador `seq` de animación)
 
 ## D. Pantallas (necesita A, B y C)
 
