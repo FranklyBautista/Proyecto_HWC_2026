@@ -121,13 +121,15 @@ Toda la dificultad sale de **una sola función**: `getDifficulty(level, { style,
 
 | | Piso 1 (agresivo) | Piso 2 (defensivo) | Piso 3 (mixto) | Jefe | Jefe enfurecido |
 |---|---|---|---|---|---|
-| Vida (`rivalHp`) | 90 | 99 | 110 | 150 | 150 |
-| Reacción (`reactionMs`) | 420 | 324 | 200 | 160 | 160 |
-| Entre ataques (`attackCooldown`) | 1615 | 1611 | 900 | 750 | 600 |
-| Bloquea (`blockChance`) | 10 % | 42 % | 55 % | 60 % | 45 % |
-| Presiona (`aggression`) | 0.55 | 0.33 | 0.65 | 0.60 | 0.85 |
+| Vida (`rivalHp`) | 100 | 111 | 125 | 170 | 170 |
+| Reacción (`reactionMs`) | 300 | 243 | 170 | 125 | 125 |
+| Entre ataques (`attackCooldown`) | 978 | 1026 | 650 | 520 | 416 |
+| Bloquea (`blockChance`) | 25 % | 53 % | 60 % | 65 % | 50 % |
+| Castiga tus fallos (`punishChance`) | 25 % | 50 % | 60 % | 75 % | 75 % |
+| Antiaéreo (`antiAirChance`) | 25 % | 38 % | 55 % | 70 % | 70 % |
+| Daño (`damageMult`) | ×1 | ×1.07 | ×1.15 | ×1.3 | ×1.43 |
 
-`npm run dificultad` imprime la tabla completa (con `-- 3`, tras 3 derrotas) y `npm test` comprueba que cada piso sea más difícil que el anterior. El perfil trae más parámetros (castigo, antiaéreo, errores, daño, velocidad y un ajuste en vivo de ±10 %) que la IA todavía no usa. Detalles en `openspec/changes/dificultad-torre/design.md`.
+`npm run dificultad` imprime la tabla completa (con `-- 3`, tras 3 derrotas) y `npm test` comprueba que cada piso sea más difícil que el anterior. Todos los rivales tienen **reflejos** (`src/ai/reflexes.js`): bloquean tus golpes, te reciben con un golpe fuerte si saltas cerca, castigan tus golpes fallados y, el agresivo, salta por encima de ti para cambiar de lado. Solo el ajuste en vivo (±10 %) queda sin usar. Detalles en `openspec/changes/dificultad-torre/design.md`.
 
 ## Movimientos especiales
 

@@ -16,7 +16,7 @@
 
 ## 3. Pendiente
 
-- [ ] 3.1 Que los cerebros usen `punishChance`, `antiAirChance`, `mistakeChance` y `heavyRatio`
-- [ ] 3.2 Aplicar `damageMult` y `speedMult` en `Fighter`
+- [x] 3.1 Que los cerebros usen `punishChance`, `antiAirChance`, `mistakeChance` y `heavyRatio` (reflejos)
+- [x] 3.2 Aplicar `damageMult` y `speedMult` en `Fighter`
 - [ ] 3.3 Aplicar el ajuste en vivo (`adaptProfile`) durante el combate
 - [ ] 3.4 Jugar los 4 pisos y ajustar los números con `npm run dificultad`

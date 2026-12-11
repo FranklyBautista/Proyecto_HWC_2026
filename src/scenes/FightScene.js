@@ -58,6 +58,8 @@ export class FightScene extends Phaser.Scene {
       facing: -1,
       scale: rivalData.boss ? 3.6 : SCALE,
       maxHp: this.difficulty.rivalHp,
+      damageMult: this.difficulty.damageMult,
+      speedMult: this.difficulty.speedMult,
     });
     this.shadows = [this.player, this.rival].map((f) => this.add.ellipse(f.x, FLOOR, 150, 20, 0x000000, 0.45).setDepth(-1));
 
@@ -192,7 +194,7 @@ export class FightScene extends Phaser.Scene {
     if (!box || !rectsOverlap(box, defender.getBodyBox())) return;
 
     attacker.didHit = true; // un ataque solo duele una vez
-    const result = defender.receiveHit(attacker.move, attacker.facing);
+    const result = defender.receiveHit(attacker.move, attacker.facing, attacker.damageMult);
     const hitX = box.x + box.w / 2;
     const hitY = box.y + box.h / 2;
     playSfx(this, hitSound(attacker.move, result), { x: hitX });
@@ -240,6 +242,8 @@ export class FightScene extends Phaser.Scene {
     this.enraged = true;
     setMusicTempo(AUDIO.bossEnragedTempo);
     this.brain = createBrain(TOWER[this.level].behavior, { level: this.level, difficulty: phase2 });
+    this.rival.damageMult = phase2.damageMult;
+    this.rival.speedMult = phase2.speedMult;
     this.cameras.main.shake(300, 0.01);
     this.cameras.main.flash(200, 255, 40, 80);
     playSfx(this, 'enrage');

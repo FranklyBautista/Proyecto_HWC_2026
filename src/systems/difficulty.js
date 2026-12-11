@@ -5,8 +5,8 @@
  * `getDifficulty(level)` (level 0 = primer piso, 3 = jefe) devuelve lo que usan
  * los cerebros y el combate:
  *   - rivalHp:        vida del rival.
- *   - attackCooldown: ms entre ataques (mínimo 500).
- *   - reactionMs:     ms que tarda en reaccionar para bloquear (mínimo 120).
+ *   - attackCooldown: ms entre ataques (mínimo 350).
+ *   - reactionMs:     ms que tarda en reaccionar para bloquear (mínimo 100).
  *   - blockChance:    probabilidad de bloquear un ataque (0 a 1).
  *   - aggression:     tendencia a presionar y a saltar (0 a 1).
  * y además el resto del perfil (ver PARAMS), el piso, el estilo y, para el jefe,
@@ -23,6 +23,10 @@
  *   4. Reintentos: cada derrota en el mismo piso lo acerca a FACIL (tope de 3).
  *   5. Ajuste en vivo (`adaptProfile`), acotado a ±10 % según quién va ganando.
  *      Aún no se aplica en el combate.
+ *
+ * Todos los parámetros se usan: los cerebros (`src/ai/`) y sus reflejos
+ * (`src/ai/reflexes.js`) leen la parte de decisión, y `Fighter` aplica
+ * `damageMult` y `speedMult`.
  *
  * `npm run dificultad` imprime la tabla de la torre para ajustar los números.
  */
@@ -48,50 +52,50 @@ export const RIVAL_BASE_HP = 100;
 
 /** Rival más fácil (piso 1). */
 export const FACIL = {
-  reactionMs: 420,
-  attackCooldown: 1900,
-  aggression: 0.35,
-  blockChance: 0.15,
-  punishChance: 0.1,
-  antiAirChance: 0.1,
-  heavyRatio: 0.2,
-  mistakeChance: 0.25,
+  reactionMs: 300,
+  attackCooldown: 1150,
+  aggression: 0.5,
+  blockChance: 0.3,
+  punishChance: 0.25,
+  antiAirChance: 0.25,
+  heavyRatio: 0.3,
+  mistakeChance: 0.15,
   preferredDistance: 130,
-  hpMult: 0.9,
-  damageMult: 0.8,
-  speedMult: 0.85,
+  hpMult: 1,
+  damageMult: 1,
+  speedMult: 0.95,
 };
 
 /** Rival más difícil antes del jefe (penúltimo piso). */
 export const DIFICIL = {
-  reactionMs: 200,
-  attackCooldown: 900,
-  aggression: 0.65,
-  blockChance: 0.55,
-  punishChance: 0.5,
-  antiAirChance: 0.45,
-  heavyRatio: 0.4,
-  mistakeChance: 0.08,
+  reactionMs: 170,
+  attackCooldown: 650,
+  aggression: 0.75,
+  blockChance: 0.6,
+  punishChance: 0.6,
+  antiAirChance: 0.55,
+  heavyRatio: 0.45,
+  mistakeChance: 0.05,
   preferredDistance: 130,
-  hpMult: 1.1,
-  damageMult: 1,
-  speedMult: 1,
+  hpMult: 1.25,
+  damageMult: 1.15,
+  speedMult: 1.05,
 };
 
 /** Jefe final, fase 1: lee muy bien al jugador y castiga. */
 export const JEFE = {
-  reactionMs: 160,
-  attackCooldown: 750,
-  aggression: 0.6,
-  blockChance: 0.6,
-  punishChance: 0.65,
-  antiAirChance: 0.6,
-  heavyRatio: 0.45,
-  mistakeChance: 0.05,
+  reactionMs: 125,
+  attackCooldown: 520,
+  aggression: 0.75,
+  blockChance: 0.65,
+  punishChance: 0.75,
+  antiAirChance: 0.7,
+  heavyRatio: 0.5,
+  mistakeChance: 0.03,
   preferredDistance: 120,
-  hpMult: 1.5,
-  damageMult: 1.15,
-  speedMult: 1.05,
+  hpMult: 1.7,
+  damageMult: 1.3,
+  speedMult: 1.1,
 };
 
 /** Jefe, fase 2: los números suman, multiplican (`attackCooldown`, `*Mult`) o reemplazan (`preferredDistance`). */
@@ -143,8 +147,8 @@ export const RETRY_EASE_MAX_RETRIES = 3;
 /** Límite del ajuste en vivo. */
 export const ADAPTIVE_MAX = 0.1;
 
-export const MIN_ATTACK_COOLDOWN = 500;
-export const MIN_REACTION_MS = 120;
+export const MIN_ATTACK_COOLDOWN = 350;
+export const MIN_REACTION_MS = 100;
 
 const PROBABILITIES = ['aggression', 'blockChance', 'punishChance', 'antiAirChance', 'heavyRatio', 'mistakeChance'];
 const MULTIPLIED = ['attackCooldown', 'damageMult', 'speedMult'];
