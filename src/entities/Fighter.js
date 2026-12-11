@@ -6,8 +6,12 @@ const WALK_SPEED = 230; // px/s
 const GRAVITY = 2700; // px/s²
 const JUMP_SPEED = 980; // px/s hacia arriba
 const BUFFER_MS = 160; // un botón pulsado un poco antes de poder actuar no se pierde
-/** Límites de la arena (px). Con margen, para que un luchador caído en KO no se corte en el borde. */
-export const ARENA = { min: 120, max: 840 };
+/**
+ * Límites de la arena (px). Un luchador caído en KO sobresale hacia atrás hasta 40 px de sprite
+ * (128 px a escala 3,2; 144 px el jefe a 3,6), así que se deja ese margen en cada lado
+ * para que no se corte en el borde de la pantalla (960 px).
+ */
+export const ARENA = { min: 150, max: 810 };
 
 /**
  * Un luchador (el chigüire o un rival).
