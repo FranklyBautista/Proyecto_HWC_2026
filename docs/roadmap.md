@@ -1,0 +1,18 @@
+# Hoja de ruta
+
+Una spec por función, en este orden. Cada una se puede jugar sola.
+
+| # | Spec | Qué entrega | Reto |
+|---|---|---|---|
+| 0 | (hecho) pantalla de inicio, torre y VS | Menú y torre con 4 rivales | Menú |
+| 1 | `combate-basico` | Mover, saltar, golpear, bloquear, vida y KO | Base |
+| 2 | `ia-rivales` | IA agresiva y defensiva | 2 comportamientos |
+| 3 | `game-over-y-puntaje` | Game over, reinicio, puntaje | Game over, reinicio |
+| 4 | `records` | Top 5 guardado al cerrar | Récords |
+| 5 | `audio` | Música y efectos | Sonido y música |
+| 6 | `combos-y-especial` | Cadenas de golpes y especial | (mejora) |
+| 7 | `jefe-y-powerups` | Jefe con patrones y power-ups | Suma puntos |
+| 8 | `coop-2-jugadores` | 2 chigüires; en el jefe, juntos | Giro 12:30 |
+| 9 | `red-local` | 2 laptops por WebSocket | Giro (máximo) |
+
+**Corte de seguridad:** las specs 1 a 5 cubren lo obligatorio. Las 6 a 9 suman puntos.
