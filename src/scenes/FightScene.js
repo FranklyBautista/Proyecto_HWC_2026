@@ -96,7 +96,7 @@ export class FightScene extends Phaser.Scene {
     const tag = rival.boss ? 'JEFE' : `PISO ${level + 1}`;
     this.add.text(CX, BAR.y, tag, textStyle(10, rival.accent ?? COLORS.cyan, outline)).setOrigin(0.5).setDepth(21);
     this.add
-      .text(CX, GAME_HEIGHT - 16, 'A/D MOVER · W SALTAR · S AGACHAR · J/K PUÑO · U/I PATADA · L BLOQUEAR', textStyle(8, COLORS.dim, outline))
+      .text(CX, GAME_HEIGHT - 16, 'FLECHAS MOVER · A/S PUÑO · Z/X PATADA · D BLOQUEAR', textStyle(8, COLORS.dim, outline))
       .setOrigin(0.5)
       .setDepth(21);
 

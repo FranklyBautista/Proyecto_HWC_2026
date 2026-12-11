@@ -19,10 +19,10 @@ Atajos de desarrollo: `?scene=Tower&level=2` abre la torre con 2 rivales vencido
 
 | Acción | Tecla |
 |---|---|
-| Mover / saltar / agacharse | `A` `D` / `W` / `S` (también las flechas) |
-| Puñetazo ligero / fuerte | `J` / `K` |
-| Patada ligera / fuerte | `U` / `I` |
-| Bloquear | `L` (mantener) |
+| Mover / saltar / agacharse | `←` `→` / `↑` / `↓` |
+| Puñetazo ligero / fuerte | `A` / `S` |
+| Patada ligera / fuerte | `Z` / `X` |
+| Bloquear | `D` (mantener) |
 | Abandonar el combate (cuenta como derrota) | `Esc` |
 
 ## Estado
