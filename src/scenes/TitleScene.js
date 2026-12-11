@@ -1,0 +1,80 @@
+import Phaser from 'phaser';
+import { GAME_WIDTH, GAME_HEIGHT, COLORS, textStyle } from '../config.js';
+import { PLAYER, TOWER } from '../data/fighters.js';
+import { addFighter } from '../fx.js';
+import { onAnyInput, blink } from '../input.js';
+import { createBackdrop } from '../backdrop.js';
+
+const CX = GAME_WIDTH / 2;
+const FLOOR = 470;
+
+export class TitleScene extends Phaser.Scene {
+  constructor() {
+    super('Title');
+  }
+
+  create() {
+    this.updateBackdrop = createBackdrop(this);
+    this.cameras.main.fadeIn(400, 0, 0, 0);
+
+    // Suelo con brillo, como un escenario de pelea.
+    const floor = this.add.graphics();
+    floor.fillStyle(COLORS.cyanHex, 0.08).fillRect(0, FLOOR, GAME_WIDTH, GAME_HEIGHT - FLOOR);
+    floor.lineStyle(2, COLORS.cyanHex, 0.5).lineBetween(0, FLOOR, GAME_WIDTH, FLOOR);
+    this.add.ellipse(165, FLOOR, 170, 22, 0x000000, 0.45);
+    this.add.ellipse(800, FLOOR, 200, 24, 0x000000, 0.45);
+
+    // Protagonista a la izquierda; el jefe en silueta, como amenaza, a la derecha.
+    addFighter(this, 165, FLOOR, PLAYER, { scale: 3.4 });
+    const boss = TOWER[TOWER.length - 1];
+    addFighter(this, 800, FLOOR, boss, { scale: 3.9, flip: true }).setAlpha(0.9);
+
+    // Título.
+    this.add.text(CX, 52, 'HELLO WORLD; CUP 2026', textStyle(12, COLORS.dim)).setOrigin(0.5);
+    const title = this.add
+      .text(CX, 130, 'CHIGÜIRE', textStyle(72, COLORS.orange, {
+        stroke: '#2a1405',
+        strokeThickness: 10,
+        shadow: { offsetX: 0, offsetY: 8, color: '#000', blur: 0, fill: true, stroke: true },
+      }))
+      .setOrigin(0.5);
+    const subtitle = this.add
+      .text(CX, 205, 'LA TORRE DEL CODIGO', textStyle(20, COLORS.cyan, { stroke: '#04101f', strokeThickness: 6 }))
+      .setOrigin(0.5);
+
+    // Entrada del título y flotación suave.
+    title.setScale(0.2).setAlpha(0);
+    subtitle.setAlpha(0);
+    this.tweens.add({ targets: title, scale: 1, alpha: 1, duration: 600, ease: 'Back.Out' });
+    this.tweens.add({ targets: subtitle, alpha: 1, delay: 450, duration: 400 });
+    this.tweens.add({ targets: title, y: 138, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.InOut', delay: 600 });
+
+    this.add.text(CX, 300, 'VS', textStyle(32, COLORS.red, { stroke: '#000', strokeThickness: 6 })).setOrigin(0.5);
+
+    const prompt = this.add
+      .text(CX, 395, 'PRESIONA CUALQUIER BOTON', textStyle(16, COLORS.text, { stroke: '#000', strokeThickness: 4 }))
+      .setOrigin(0.5);
+    blink(this, prompt);
+
+    this.add
+      .text(CX, GAME_HEIGHT - 22, '4 RIVALES · 1 TORRE · 1 CHIGÜIRE', textStyle(8, COLORS.dim))
+      .setOrigin(0.5);
+
+    onAnyInput(this, () => this.start(prompt), { delay: 700 });
+  }
+
+  start(prompt) {
+    this.tweens.killTweensOf(prompt);
+    prompt.setAlpha(1).setColor(COLORS.orange);
+    this.cameras.main.flash(150, 255, 255, 255);
+    this.cameras.main.shake(200, 0.006);
+    this.time.delayedCall(250, () => {
+      this.cameras.main.fadeOut(400, 0, 0, 0);
+      this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Tower'));
+    });
+  }
+
+  update(_t, delta) {
+    this.updateBackdrop(delta);
+  }
+}
