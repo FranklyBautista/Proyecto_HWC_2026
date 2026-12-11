@@ -22,16 +22,16 @@ Los grupos A, B y C no comparten archivos, así que se pueden hacer a la vez.
 
 ## D. Pantallas (necesita A, B y C)
 
-- [ ] D.1 `LobbyScene`: crear (muestra código y dirección) o unirse (escribe el código), con los avisos de error
-- [ ] D.2 `SelectScene`: elegir personaje, ver la elección del otro, confirmar y empezar
-- [ ] D.3 `DueloScene` como anfitrión: simula, resuelve golpes, envía el estado y los eventos
-- [ ] D.4 `DueloScene` como invitado: envía su intención y dibuja el estado, con suavizado
-- [ ] D.5 Fin del duelo: ganador, puntajes, revancha y salir
-- [ ] D.6 Rival caído: aviso "RIVAL DESCONECTADO" y volver al menú
-- [ ] D.7 Registrar las escenas en `main.js` y añadir "DUELO EN RED" al menú de inicio (coordinar, `TitleScene` la editan otras personas)
+- [x] D.1 `LobbyScene`: crear (muestra código y dirección) o unirse (escribe el código), con los avisos de error
+- [x] D.2 `SelectScene`: elegir personaje, ver la elección del otro, confirmar y empezar
+- [x] D.3 `DueloScene` como anfitrión: simula, resuelve golpes, envía el estado y los eventos
+- [x] D.4 `DueloScene` como invitado: envía su intención y dibuja el estado, con suavizado
+- [x] D.5 Fin del duelo: ganador, puntajes, revancha y salir
+- [x] D.6 Rival caído: aviso "RIVAL DESCONECTADO" y volver al menú
+- [x] D.7 Registrar las escenas en `main.js` y añadir "DUELO EN RED" al menú de inicio (coordinar, `TitleScene` la editan otras personas)
 
 ## E. Verificación
 
-- [ ] E.1 Duelo completo con 2 pestañas (anfitrión e invitado) de principio a fin
+- [x] E.1 Duelo completo con 2 navegadores (anfitrión e invitado) de principio a fin (comprobado: crear, unir, elegir, pelear, resultado, revancha y desconexión)
 - [ ] E.2 Duelo completo con 2 laptops reales en la misma red
 - [ ] E.3 Actualizar el README (cómo jugar un duelo en red) y `docs/roadmap.md`

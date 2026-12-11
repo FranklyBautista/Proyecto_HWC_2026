@@ -25,6 +25,19 @@ Atajos de desarrollo: `?scene=Tower&level=2` abre la torre con 2 rivales vencido
 | Bloquear | `D` (mantener) |
 | Abandonar el combate (cuenta como derrota) | `Esc` |
 
+## Duelo en red local (2 jugadores, 2 laptops)
+
+Es el giro del reto: dos personas pelean 1 contra 1, cada una en su laptop y con su teclado.
+
+1. En **una** laptop (la anfitriona) ejecuta `npm run dev`. La terminal mostrará una línea **Network**, por ejemplo `http://192.168.1.20:5173`.
+2. Las dos laptops deben estar en la **misma red**. Las dos abren esa dirección **Network** en el navegador (la anfitriona también, no `localhost`).
+3. En el menú elige **DUELO EN RED**.
+4. La anfitriona elige **CREAR SALA** y ve un código de 4 dígitos. La otra persona elige **UNIRSE A UNA SALA** y escribe ese código.
+5. Cada una elige su personaje con las flechas `←` `→` y confirma con `Enter` o `A`. Cuando las dos están listas empieza el combate.
+6. Al terminar se muestran el ganador y el puntaje de cada una (10 por golpe + el daño causado + 100 si gana). `R` pide la revancha y `Esc` sale de la sala.
+
+La anfitriona (jugador 1) simula todo el combate y la invitada (jugador 2) envía sus controles y dibuja lo que recibe, así que no se desincronizan. Solo funciona con `npm run dev` (usa el canal de Vite, sin dependencias nuevas). Si algo falla: comprueba que las dos usan la misma dirección y que el cortafuegos permite el puerto 5173 (en Fedora: `sudo firewall-cmd --add-port=5173/tcp`, que se borra al reiniciar el cortafuegos).
+
 ## Estado
 
 - [x] Pantalla de inicio con "Presiona cualquier botón" (teclado, clic/toque o gamepad); `N` empieza una partida nueva

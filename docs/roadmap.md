@@ -12,7 +12,7 @@ Una spec por función, en este orden. Cada una se puede jugar sola.
 | 5 | `audio` | Música y efectos | Sonido y música |
 | 6 | `movimientos-especiales` | 2 especiales por personaje y su arte (falta usarlos en el combate); combos aparte | (mejora) |
 | 7 | `jefe-y-powerups` | Jefe con patrones y power-ups | Suma puntos |
-| 8 | `coop-2-jugadores` | 2 chigüires; en el jefe, juntos | Giro 12:30 |
-| 9 | `red-local` | 2 laptops por WebSocket | Giro (máximo) |
+| 8 | (hecho) `duelo-lan` | Duelo 1 contra 1 en red local entre 2 laptops, con selección de personaje y controles nuevos | Giro 12:30 (red local) |
+| 9 | `coop-torre` | Coop de 2 jugadores en la torre (pospuesto; el duelo ya cubre el giro) | (extra) |
 
 **Corte de seguridad:** las specs 1 a 5 cubren lo obligatorio. Las 6 a 9 suman puntos.
