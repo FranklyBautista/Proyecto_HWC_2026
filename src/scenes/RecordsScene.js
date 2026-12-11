@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { playMusic } from '../music.js';
 import { GAME_WIDTH, COLORS, textStyle } from '../config.js';
 import { PLAYER } from '../data/fighters.js';
 import { addFighter } from '../fx.js';
@@ -6,6 +7,7 @@ import { onAnyInput, blink } from '../input.js';
 import { createBackdrop } from '../backdrop.js';
 import { getRecords } from '../records.js';
 import { addRecordsTable } from '../recordsTable.js';
+import { playSfx } from '../audio.js';
 
 const CX = GAME_WIDTH / 2;
 
@@ -16,6 +18,7 @@ export class RecordsScene extends Phaser.Scene {
   }
 
   create() {
+    playMusic(this, 'menu');
     this.leaving = false;
     this.updateBackdrop = createBackdrop(this, { rainAlpha: 0.1 });
     this.cameras.main.fadeIn(300, 0, 0, 0);
@@ -47,6 +50,7 @@ export class RecordsScene extends Phaser.Scene {
   back() {
     if (this.leaving) return;
     this.leaving = true;
+    playSfx(this, 'ui_back');
     this.cameras.main.fadeOut(300, 0, 0, 0);
     this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Title'));
   }

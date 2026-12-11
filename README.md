@@ -24,6 +24,7 @@ Atajos de desarrollo: `?scene=Tower&level=2` abre la torre con 2 rivales vencido
 | Patada ligera / fuerte | `Z` / `X` |
 | Bloquear | `D` (mantener) |
 | Abandonar el combate (cuenta como derrota) | `Esc` |
+| Silenciar / activar el sonido y la música | `M` (en cualquier pantalla) |
 
 ## Duelo en red local (2 jugadores, 2 laptops)
 
@@ -51,7 +52,9 @@ La anfitriona (jugador 1) simula todo el combate y la invitada (jugador 2) enví
 - [x] 2 movimientos especiales por personaje, con su arte y galería (`?scene=Specials`); falta usarlos en el combate
 - [x] Partida con 3 vidas y puntaje por combate; GAME OVER o torre completada, y reinicio (ver abajo)
 - [x] Récords: top 5 con iniciales, guardado al cerrar el juego; `R` en el inicio abre la tabla
-- [ ] Siguiente: audio, jefe con patrones
+- [x] Efectos de sonido sintetizados con Web Audio, sin archivos (golpes, bloqueo, KO, saltos, menús), en estéreo; `M` silencia
+- [x] Música chiptune original, sintetizada: tema de menú, de combate y del jefe (se acelera al enfurecer)
+- [ ] Siguiente: 2 jugadores, especiales en combate, jefe con patrones
 
 ## Estructura
 
@@ -78,6 +81,12 @@ src/
   data/specials.js   2 movimientos especiales por personaje
   systems/motionInput.js  lector de entradas de arcade (↓↘→, →↓↘, cargar, pulsar rápido)
   inputIcons.js      entradas de los especiales dibujadas con flechas
+  audio.js           efectos de sonido sintetizados (Web Audio) y silencio con M
+  data/sounds.js     receta de cada sonido: ondas, tonos y envolvente
+  systems/sfx.js     qué sonido toca cada golpe, límite de repetición, paneo (con pruebas)
+  music.js           secuenciador de la música (Web Audio)
+  data/music.js      los 3 temas, escritos como patrones de notas
+  systems/music.js   notas, patrones y tiempos de la música (con pruebas)
 public/assets/sprites/  hojas de sprites 96×96 con su JSON (capibara, mariposa, rata, perro mecánico y pajarito) y sus hojas `_especiales`
 scripts/tabla-dificultad.js  `npm run dificultad`: tabla con la dificultad de cada piso
 scripts/generar-especiales.js  `npm run sprites:especiales`: genera las hojas de especiales (sin dependencias)

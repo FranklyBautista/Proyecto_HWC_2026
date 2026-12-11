@@ -1,9 +1,11 @@
 import Phaser from 'phaser';
+import { stopMusic } from '../music.js';
 import { GAME_WIDTH, GAME_HEIGHT, COLORS, textStyle } from '../config.js';
 import { PLAYER, TOWER } from '../data/fighters.js';
 import { addFighter } from '../fx.js';
 import { onAnyInput, blink } from '../input.js';
 import { createBackdrop } from '../backdrop.js';
+import { playSfx } from '../audio.js';
 
 const CX = GAME_WIDTH / 2;
 const FLOOR = 430;
@@ -18,6 +20,7 @@ export class VersusScene extends Phaser.Scene {
   }
 
   create({ level = 0 } = {}) {
+    stopMusic(); // silencio antes de pelear: aquí manda el golpe del VS
     const rival = TOWER[level];
     // Escenario propio del piso (si falta la imagen, la cuadrícula de siempre).
     this.updateBackdrop = createBackdrop(this, { rainAlpha: 0.08, image: `stage_${rival.stage}`, shade: 0.35 });
@@ -70,6 +73,7 @@ export class VersusScene extends Phaser.Scene {
       targets: vs, scale: 1, alpha: 1, duration: 300, delay: 450, ease: 'Back.Out',
       onComplete: () => {
         this.cameras.main.shake(180, 0.008);
+        playSfx(this, 'versus_hit');
         slash.setAlpha(0.85);
         this.tweens.add({ targets: slash, alpha: 0, duration: 350 });
       },
@@ -96,6 +100,7 @@ export class VersusScene extends Phaser.Scene {
   go(key, data) {
     if (this.leaving) return;
     this.leaving = true;
+    playSfx(this, key === 'Tower' ? 'ui_back' : 'ui_confirm');
     this.cameras.main.fadeOut(300, 0, 0, 0);
     this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start(key, data));
   }

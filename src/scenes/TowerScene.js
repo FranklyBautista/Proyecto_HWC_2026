@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { playMusic } from '../music.js';
 import { GAME_WIDTH, GAME_HEIGHT, COLORS, textStyle } from '../config.js';
 import { PLAYER, TOWER } from '../data/fighters.js';
 import { addFighter, addFace } from '../fx.js';
@@ -6,6 +7,7 @@ import { onAnyInput, blink } from '../input.js';
 import { createBackdrop } from '../backdrop.js';
 import { getMaxLevel, getRun } from '../progress.js';
 import { addLives, addScore } from '../hud.js';
+import { playSfx } from '../audio.js';
 
 const CX = GAME_WIDTH / 2;
 const CARD_W = 300;
@@ -23,6 +25,7 @@ export class TowerScene extends Phaser.Scene {
   }
 
   create({ quick = false } = {}) {
+    playMusic(this, 'menu');
     // La escena se reutiliza entre visitas: hay que reiniciar este indicador al entrar.
     this.leaving = false;
     this.updateBackdrop = createBackdrop(this, { rainAlpha: 0.1 });
@@ -70,6 +73,7 @@ export class TowerScene extends Phaser.Scene {
   choose(level, step, maxLevel) {
     const next = Phaser.Math.Clamp(level + step, 0, maxLevel);
     if (next === level || this.leaving) return;
+    playSfx(this, 'ui_move');
     this.registry.set('towerLevel', next);
     this.scene.restart({ quick: true });
   }
@@ -186,6 +190,8 @@ export class TowerScene extends Phaser.Scene {
   goTo(key, data) {
     if (this.leaving) return;
     this.leaving = true;
+    // Esc vuelve al inicio; cualquier otra salida es elegir piso.
+    playSfx(this, key === 'Title' ? 'ui_back' : 'ui_confirm');
     this.cameras.main.fadeOut(300, 0, 0, 0);
     this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start(key, data));
   }

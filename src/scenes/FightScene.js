@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { GAME_WIDTH, GAME_HEIGHT, COLORS, textStyle } from '../config.js';
+import { playMusic, stopMusic, setMusicTempo } from '../music.js';
+import { GAME_WIDTH, GAME_HEIGHT, COLORS, AUDIO, textStyle } from '../config.js';
 import { PLAYER, TOWER } from '../data/fighters.js';
 import { PLAYER_HP } from '../data/moves.js';
 import { Fighter, ARENA } from '../entities/Fighter.js';
@@ -13,6 +14,8 @@ import { addFace } from '../fx.js';
 import { winLevel, getMaxLevel, getRun, saveRun } from '../progress.js';
 import { scoreFight, applyFight, isGameOver, finalBonus } from '../systems/score.js';
 import { addLives, addScore } from '../hud.js';
+import { hitSound } from '../systems/sfx.js';
+import { playSfx } from '../audio.js';
 
 const CX = GAME_WIDTH / 2;
 const FLOOR = 430;
@@ -33,6 +36,7 @@ export class FightScene extends Phaser.Scene {
     this.phase = 'intro';
     this.leaving = false;
     const rivalData = TOWER[level];
+    playMusic(this, rivalData.boss ? 'jefe' : 'combate');
     // Dificultad del piso: curva, estilo del rival y ayuda por derrotas previas en este piso.
     const retries = this.registry.get('retries')?.[level] ?? 0;
     this.difficulty = getDifficulty(level, { floors: TOWER.length, style: rivalData.behavior, retries });
@@ -133,6 +137,7 @@ export class FightScene extends Phaser.Scene {
       .setScale(2)
       .setAlpha(0);
     this.tweens.add({ targets: text, scale: 1, alpha: 1, duration: 250, ease: 'Back.Out' });
+    playSfx(this, 'round_start');
     this.time.delayedCall(900, () => {
       this.phase = 'fight';
       this.tweens.add({ targets: text, alpha: 0, duration: 250, onComplete: () => text.destroy() });
@@ -190,6 +195,7 @@ export class FightScene extends Phaser.Scene {
     const result = defender.receiveHit(attacker.move, attacker.facing);
     const hitX = box.x + box.w / 2;
     const hitY = box.y + box.h / 2;
+    playSfx(this, hitSound(attacker.move, result), { x: hitX });
     this.spark(hitX, hitY, result.blocked);
     defender.flash();
     if (result.blocked) {
@@ -232,9 +238,11 @@ export class FightScene extends Phaser.Scene {
     const phase2 = this.difficulty.phase2;
     if (!phase2 || this.enraged || this.rival.isKO || this.rival.hp / this.rival.maxHp >= BOSS_PHASE_2_AT) return;
     this.enraged = true;
+    setMusicTempo(AUDIO.bossEnragedTempo);
     this.brain = createBrain(TOWER[this.level].behavior, { level: this.level, difficulty: phase2 });
     this.cameras.main.shake(300, 0.01);
     this.cameras.main.flash(200, 255, 40, 80);
+    playSfx(this, 'enrage');
     const text = this.add
       .text(CX, 150, '¡ENFURECIDO!', textStyle(28, COLORS.red, { stroke: '#000', strokeThickness: 8 }))
       .setOrigin(0.5)
@@ -261,6 +269,7 @@ export class FightScene extends Phaser.Scene {
   finish(playerWon, { abandoned = false } = {}) {
     if (this.phase === 'over') return;
     this.phase = 'over';
+    stopMusic(); // dejan sitio a los jingles de victoria o derrota
     const last = TOWER.length - 1;
     this.countRetry(playerWon);
 
@@ -313,6 +322,8 @@ export class FightScene extends Phaser.Scene {
       .setAlpha(0);
     this.tweens.add({ targets: result, scale: 1, alpha: 1, duration: 400, ease: 'Back.Out', delay: 500 });
     this.time.delayedCall(800, () => this.showScore(fight, run, playerWon));
+    // El jingle entra con el cartel, después del sonido del KO.
+    this.time.delayedCall(500, () => playSfx(this, playerWon ? 'win' : 'lose'));
 
     const prompt = this.add
       .text(CX, 380, 'PRESIONA CUALQUIER BOTON', textStyle(12, COLORS.text, { stroke: '#000', strokeThickness: 4 }))

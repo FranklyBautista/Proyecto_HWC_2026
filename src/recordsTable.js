@@ -3,6 +3,7 @@ import { COLORS, textStyle } from './config.js';
 import { TOWER } from './data/fighters.js';
 import { formatScore } from './hud.js';
 import { MAX_RECORDS, NAME_LENGTH, NAME_CHARS, cycleChar, sanitizeName } from './systems/records.js';
+import { holdMuteKey, playSfx } from './audio.js';
 
 const ROW_H = 22;
 const outline = { stroke: '#000', strokeThickness: 4 };
@@ -85,6 +86,8 @@ export function addNameEntry(scene, x, y, initial, onDone) {
     if (done) return;
     done = true;
     window.removeEventListener('keydown', onKey);
+    releaseMute();
+    playSfx(scene, 'ui_confirm');
     blinkTween?.stop();
     const name = chars.join('');
     boxes.forEach(({ box, letter }) => {
@@ -118,8 +121,13 @@ export function addNameEntry(scene, x, y, initial, onDone) {
 
   // Teclado del navegador, no el de Phaser: al escribir rápido (varias teclas en un
   // mismo cuadro) la cola de Phaser puede repetir eventos y duplicar letras.
+  // Mientras se escribe, la M es una letra y no silencia el juego.
+  const releaseMute = holdMuteKey();
   window.addEventListener('keydown', onKey);
-  scene.events.once('shutdown', () => window.removeEventListener('keydown', onKey));
+  scene.events.once('shutdown', () => {
+    window.removeEventListener('keydown', onKey);
+    releaseMute();
+  });
   render();
   return c;
 }

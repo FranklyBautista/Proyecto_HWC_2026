@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { playMusic } from '../music.js';
 import { GAME_WIDTH, GAME_HEIGHT, COLORS, textStyle } from '../config.js';
 import { PLAYER, TOWER } from '../data/fighters.js';
 import { addFighter } from '../fx.js';
@@ -7,6 +8,7 @@ import { createBackdrop } from '../backdrop.js';
 import { getMaxLevel, getRun, newGame } from '../progress.js';
 import { formatScore } from '../hud.js';
 import { getBestScore } from '../records.js';
+import { playSfx } from '../audio.js';
 
 const CX = GAME_WIDTH / 2;
 const FLOOR = 470;
@@ -17,6 +19,7 @@ export class TitleScene extends Phaser.Scene {
   }
 
   create() {
+    playMusic(this, 'menu');
     const hasArt = this.textures.exists('menu_bg');
     this.updateBackdrop = createBackdrop(this, {
       image: 'menu_bg',
@@ -120,6 +123,7 @@ export class TitleScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-R', () => {
       if (this.starting) return;
       this.starting = true;
+      playSfx(this, 'ui_confirm');
       this.cameras.main.fadeOut(300, 0, 0, 0);
       this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Records'));
     });
@@ -153,6 +157,7 @@ export class TitleScene extends Phaser.Scene {
   start(prompt) {
     if (this.starting) return;
     this.starting = true;
+    playSfx(this, 'ui_confirm');
     this.tweens.killTweensOf(prompt);
     prompt.setAlpha(1).setColor(COLORS.orange);
     this.cameras.main.flash(150, 255, 255, 255);
