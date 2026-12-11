@@ -16,6 +16,7 @@ export const PLAYER = {
 export const TOWER = [
   {
     id: 'pio',
+    stage: 'piso1',
     sprite: 'pajarito',
     name: 'PIO BECARIO',
     title: 'Junior sin café',
@@ -23,6 +24,7 @@ export const TOWER = [
   },
   {
     id: 'cardenal',
+    stage: 'piso2',
     sprite: 'pajarito',
     name: 'CARDENAL SPAM',
     title: 'Rey del correo basura',
@@ -30,6 +32,7 @@ export const TOWER = [
   },
   {
     id: 'loro',
+    stage: 'piso3',
     sprite: 'pajarito',
     name: 'LORO OVERFLOW',
     title: 'Copia y pega sin leer',
@@ -37,6 +40,7 @@ export const TOWER = [
   },
   {
     id: 'corrupto',
+    stage: 'piso4',
     sprite: 'capibara',
     name: 'CHIGÜIRE.EXE',
     title: 'Versión corrupta',
