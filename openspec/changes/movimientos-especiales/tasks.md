@@ -4,7 +4,7 @@
 
 - [x] 1.1 Crear `src/data/specials.js` con 2 especiales por personaje
 - [x] 1.2 Crear `src/systems/motionInput.js` (secuencias, carga, pulsar rápido, prioridad)
-- [x] 1.3 Pruebas en `tests/motionInput.test.js` (`npm test`)
+- [x] 1.3 Pruebas en `src/systems/motionInput.test.js` (`npm test`)
 
 ## 2. Arte
 

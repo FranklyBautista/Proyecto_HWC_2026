@@ -10,7 +10,7 @@ src/scenes/SpecialsScene.js          galería ?scene=Specials
 scripts/generar-especiales.js        genera las hojas <personaje>_especiales
 scripts/lib/png.js, draw.js          PNG y pixel art sin dependencias
 public/assets/sprites/*_especiales.* hojas generadas (animación special2)
-tests/motionInput.test.js            entradas y datos de los especiales
+src/systems/motionInput.test.js            entradas y datos de los especiales
 ```
 
 ## Hojas de especiales

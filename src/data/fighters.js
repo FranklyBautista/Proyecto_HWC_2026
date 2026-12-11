@@ -1,7 +1,9 @@
 /**
  * Personajes del juego.
- * Solo hay 2 hojas de sprites (capibara y pajarito); los rivales se diferencian
- * con cambios de color (rotación de tono) para no depender de más arte.
+ * Cada uno usa su hoja de sprites (public/assets/sprites/<sprite>_spritesheet.png).
+ * `skin` cambia el color encima del sprite (rotación de tono, brillo, resplandor).
+ *
+ * `behavior` es cómo pelea el rival (ver src/ai/): 'aggressive', 'defensive' o 'mixed'.
  */
 
 export const PLAYER = {
@@ -15,32 +17,40 @@ export const PLAYER = {
 /** La torre, de abajo (índice 0) hacia arriba. El último es el jefe final. */
 export const TOWER = [
   {
-    id: 'pio',
-    sprite: 'pajarito',
-    name: 'PIO BECARIO',
-    title: 'Junior sin café',
+    id: 'mariposa',
+    stage: 'piso1',
+    sprite: 'mariposa',
+    name: 'MARIPOSA BUG',
+    title: 'Bug en producción',
+    behavior: 'aggressive',
     skin: { hue: 0 },
   },
   {
-    id: 'cardenal',
-    sprite: 'pajarito',
-    name: 'CARDENAL SPAM',
-    title: 'Rey del correo basura',
-    skin: { hue: 145, saturate: 0.3 },
+    id: 'rata',
+    stage: 'piso2',
+    sprite: 'rata',
+    name: 'RATA DE LOGS',
+    title: 'Roe tus archivos',
+    behavior: 'defensive',
+    skin: { hue: 0 },
   },
   {
-    id: 'loro',
-    sprite: 'pajarito',
-    name: 'LORO OVERFLOW',
-    title: 'Copia y pega sin leer',
-    skin: { hue: 250, saturate: 0.2 },
+    id: 'perro',
+    stage: 'piso3',
+    sprite: 'perro_mecanico',
+    name: 'PERRO ROOT',
+    title: 'Guardián root',
+    behavior: 'mixed',
+    skin: { hue: 0 },
   },
   {
-    id: 'corrupto',
-    sprite: 'capibara',
-    name: 'CHIGÜIRE.EXE',
-    title: 'Versión corrupta',
+    id: 'pajarito',
+    stage: 'piso4',
+    sprite: 'pajarito',
+    name: 'PAJARITO.EXE',
+    title: 'El jefe de la torre',
     boss: true,
-    skin: { hue: 200, brightness: 0.75, glow: 0xff2255 },
+    behavior: 'mixed',
+    skin: { hue: 290, saturate: 0.2, brightness: 0.8, glow: 0xff2255 },
   },
 ];

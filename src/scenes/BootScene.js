@@ -1,7 +1,9 @@
 import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT, COLORS, FRAME_SIZE, textStyle } from '../config.js';
+import { TOWER } from '../data/fighters.js';
+import { getMaxLevel, setMaxLevel } from '../progress.js';
 
-const CHARACTERS = ['capibara', 'pajarito', 'mariposa', 'rata', 'perro_mecanico'];
+const CHARACTERS = ['capibara', 'mariposa', 'rata', 'perro_mecanico', 'pajarito'];
 /** Hojas por personaje: la original y la de especiales nuevos (`npm run sprites:especiales`). */
 const SHEETS = [
   { suffix: '', file: 'spritesheet' },
@@ -30,6 +32,11 @@ export class BootScene extends Phaser.Scene {
         this.load.json(`${c}${suffix}_meta`, `assets/sprites/${c}_${file}.json`);
       }
     }
+
+    // Fondos de arte (opcionales): si falta alguno, las escenas usan la cuadrícula.
+    // Un archivo que falla no detiene la carga, solo no crea su textura.
+    this.load.image('menu_bg', 'assets/menu/fondo_menu.png');
+    for (const f of TOWER) this.load.image(`stage_${f.stage}`, `assets/fondos/${f.stage}.png`);
   }
 
   create() {
@@ -51,9 +58,11 @@ export class BootScene extends Phaser.Scene {
       this.textures.get(c).add('face', 0, FACE_RECT.x, FACE_RECT.y, FACE_RECT.w, FACE_RECT.h);
     }
 
-    // Atajo de desarrollo: ?scene=Tower&level=2 abre esa pantalla con ese avance en la torre.
+    // Atajo de desarrollo: ?scene=Tower&level=2 abre esa pantalla y fija el avance en 2.
+    // Sin `level`, se usa el avance guardado en el navegador.
     const params = new URLSearchParams(window.location.search);
-    const level = Number(params.get('level')) || 0;
+    if (params.has('level')) setMaxLevel(Number(params.get('level')) || 0);
+    const level = getMaxLevel();
     const start = params.get('scene') ?? 'Title';
     this.registry.set('towerLevel', level);
     this.scene.start(this.scene.get(start) ? start : 'Title', { level });

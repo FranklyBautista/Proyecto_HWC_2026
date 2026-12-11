@@ -18,9 +18,11 @@ export class VersusScene extends Phaser.Scene {
   }
 
   create({ level = 0 } = {}) {
-    this.updateBackdrop = createBackdrop(this, { rainAlpha: 0.08 });
-    this.cameras.main.fadeIn(250, 0, 0, 0);
     const rival = TOWER[level];
+    // Escenario propio del piso (si falta la imagen, la cuadrícula de siempre).
+    this.updateBackdrop = createBackdrop(this, { rainAlpha: 0.08, image: `stage_${rival.stage}`, shade: 0.35 });
+    this.cameras.main.fadeIn(250, 0, 0, 0);
+    this.leaving = false;
 
     // Franjas diagonales de cada bando.
     const g = this.add.graphics();
@@ -60,17 +62,21 @@ export class VersusScene extends Phaser.Scene {
     this.tweens.add({ targets: fight, alpha: 1, delay: 1000, duration: 200 });
 
     const note = this.add
-      .text(CX, GAME_HEIGHT - 30, 'COMBATE EN CONSTRUCCION · PRESIONA CUALQUIER BOTON', textStyle(8, COLORS.dim))
+      .text(CX, GAME_HEIGHT - 30, 'PRESIONA CUALQUIER BOTON PARA PELEAR · ESC: VOLVER', textStyle(8, COLORS.text, { stroke: '#000', strokeThickness: 3 }))
       .setOrigin(0.5)
       .setAlpha(0);
     this.time.delayedCall(1300, () => blink(this, note.setAlpha(1)));
 
-    onAnyInput(this, () => this.back(), { delay: 1300, ignore: [] });
+    this.input.keyboard.once('keydown-ESC', () => this.go('Tower'));
+    onAnyInput(this, () => this.go('Fight', { level }), { delay: 1300 });
   }
 
-  back() {
+  /** Pasa a otra escena con un fundido. */
+  go(key, data) {
+    if (this.leaving) return;
+    this.leaving = true;
     this.cameras.main.fadeOut(300, 0, 0, 0);
-    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Tower'));
+    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start(key, data));
   }
 
   update(_t, delta) {

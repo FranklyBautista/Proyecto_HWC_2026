@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MotionReader, toNumpad, DEFAULTS } from '../src/systems/motionInput.js';
-import { SPECIALS, MOTIONS, specialsFor, inputLabel } from '../src/data/specials.js';
+import { MotionReader, toNumpad, DEFAULTS } from './motionInput.js';
+import { SPECIALS, MOTIONS, specialsFor, inputLabel } from '../data/specials.js';
 
 /** Dirección numérica (para mirar a la derecha) -> teclas. */
 const KEYS = {
