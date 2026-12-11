@@ -15,70 +15,116 @@ export class TitleScene extends Phaser.Scene {
   }
 
   create() {
-    // Con `fondo_menu.png` en assets/menu/ se ve el arte; sin él, la cuadrícula de siempre.
-    this.updateBackdrop = createBackdrop(this, { image: 'menu_bg', shade: 0.2 });
+    const hasArt = this.textures.exists('menu_bg');
+    this.updateBackdrop = createBackdrop(this, {
+      image: 'menu_bg',
+      shade: hasArt ? 0.14 : 0.2,
+      rain: hasArt ? 18 : 36,
+      rainAlpha: hasArt ? 0.14 : 0.18,
+    });
     this.cameras.main.fadeIn(400, 0, 0, 0);
     this.starting = false;
 
-    // Suelo con brillo, como un escenario de pelea.
-    const floor = this.add.graphics();
-    floor.fillStyle(COLORS.cyanHex, 0.08).fillRect(0, FLOOR, GAME_WIDTH, GAME_HEIGHT - FLOOR);
-    floor.lineStyle(2, COLORS.cyanHex, 0.5).lineBetween(0, FLOOR, GAME_WIDTH, FLOOR);
-    this.add.ellipse(165, FLOOR, 170, 22, 0x000000, 0.45);
-    this.add.ellipse(800, FLOOR, 200, 24, 0x000000, 0.45);
+    // Si no hay arte de fondo, dibujamos la franja del suelo; si hay arte, solo las sombras.
+    if (!hasArt) {
+      const floor = this.add.graphics();
+      floor.fillStyle(COLORS.cyanHex, 0.08).fillRect(0, FLOOR, GAME_WIDTH, GAME_HEIGHT - FLOOR);
+      floor.lineStyle(2, COLORS.cyanHex, 0.5).lineBetween(0, FLOOR, GAME_WIDTH, FLOOR);
+    }
+    this.add.ellipse(165, FLOOR, 170, 22, 0x000000, 0.5);
+    this.add.ellipse(800, FLOOR, 195, 24, 0x000000, 0.5);
 
-    // Protagonista a la izquierda; el jefe en silueta, como amenaza, a la derecha.
+    // Protagonista a la izquierda; el jefe corrupto a la derecha.
     addFighter(this, 165, FLOOR, PLAYER, { scale: 3.4 });
     const boss = TOWER[TOWER.length - 1];
-    addFighter(this, 800, FLOOR, boss, { scale: 3.9, flip: true }).setAlpha(0.9);
+    addFighter(this, 800, FLOOR, boss, { scale: 3.8, flip: true }).setAlpha(0.95);
 
-    // Título.
-    this.add.text(CX, 52, 'HELLO WORLD; CUP 2026', textStyle(12, COLORS.dim)).setOrigin(0.5);
+    // Título principal + placa cian del subtítulo (estilo arcade 16-bit).
+    this.add.text(CX, 38, 'HELLO WORLD; CUP 2026', textStyle(10, COLORS.dim, { stroke: '#04101f', strokeThickness: 3 })).setOrigin(0.5);
     const title = this.add
-      .text(CX, 130, 'CHIGÜIRE', textStyle(72, COLORS.orange, {
+      .text(CX, 114, 'CHIGÜIRE', textStyle(68, COLORS.orange, {
         stroke: '#2a1405',
         strokeThickness: 10,
-        shadow: { offsetX: 0, offsetY: 8, color: '#000', blur: 0, fill: true, stroke: true },
+        shadow: { offsetX: 0, offsetY: 7, color: '#000', blur: 0, fill: true, stroke: true },
       }))
       .setOrigin(0.5);
-    const subtitle = this.add
-      .text(CX, 205, 'LA TORRE DEL CODIGO', textStyle(20, COLORS.cyan, { stroke: '#04101f', strokeThickness: 6 }))
-      .setOrigin(0.5);
 
-    // Entrada del título y flotación suave.
+    const plaque = this.add.container(CX, 186).setAlpha(0);
+    const plaqueBg = this.add.rectangle(0, 0, 444, 38, COLORS.bgDeep, 0.94).setStrokeStyle(2, COLORS.cyanHex);
+    const plaqueText = this.add.text(0, 1, 'LA TORRE DEL CODIGO', textStyle(18, COLORS.cyan)).setOrigin(0.5);
+    plaque.add([plaqueBg, plaqueText]);
+
     title.setScale(0.2).setAlpha(0);
-    subtitle.setAlpha(0);
-    this.tweens.add({ targets: title, scale: 1, alpha: 1, duration: 600, ease: 'Back.Out' });
-    this.tweens.add({ targets: subtitle, alpha: 1, delay: 450, duration: 400 });
-    this.tweens.add({ targets: title, y: 138, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.InOut', delay: 600 });
+    this.tweens.add({ targets: title, scale: 1, alpha: 1, duration: 550, ease: 'Back.Out' });
+    this.tweens.add({ targets: plaque, alpha: 1, delay: 400, duration: 350 });
+    this.tweens.add({ targets: title, y: 120, duration: 1500, yoyo: true, repeat: -1, ease: 'Sine.InOut', delay: 600 });
 
-    this.add.text(CX, 300, 'VS', textStyle(32, COLORS.red, { stroke: '#000', strokeThickness: 6 })).setOrigin(0.5);
+    // Caja de menú arcade centrada entre ambos personajes.
+    const saved = getMaxLevel();
+    const options = saved > 0
+      ? [
+          { label: `CONTINUAR P${saved + 1}`, action: () => this.start(prompt) },
+          {
+            label: 'NUEVA PARTIDA',
+            action: () => {
+              resetProgress();
+              this.registry.set('towerLevel', 0);
+              this.start(prompt);
+            },
+          },
+        ]
+      : [{ label: 'JUGAR', action: () => this.start(prompt) }];
+
+    this.selected = 0;
+    const boxH = options.length > 1 ? 88 : 54;
+    const boxW = options.length > 1 ? 268 : 210;
+    const menuY = 418;
+    this.add.rectangle(CX, menuY, boxW, boxH, COLORS.bgDeep, 0.94).setStrokeStyle(2, COLORS.cyanHex);
+
+    const optTexts = options.map((o, i) => {
+      const oy = options.length > 1 ? menuY - 18 + i * 36 : menuY;
+      return this.add
+        .text(CX + 12, oy, o.label, textStyle(14, i === 0 ? COLORS.orange : COLORS.text))
+        .setOrigin(0.5)
+        .setInteractive({ useHandCursor: true })
+        .on('pointerover', () => this.selectOption(i, optTexts, cursor))
+        .on('pointerdown', () => o.action());
+    });
+
+    const cursor = this.add
+      .text(CX - boxW / 2 + 22, optTexts[0].y, '>', textStyle(14, COLORS.orange))
+      .setOrigin(0.5);
+    this.tweens.add({ targets: cursor, x: cursor.x + 5, duration: 320, yoyo: true, repeat: -1 });
 
     const prompt = this.add
-      .text(CX, 395, 'PRESIONA CUALQUIER BOTON', textStyle(16, COLORS.text, { stroke: '#000', strokeThickness: 4 }))
+      .text(CX, 482, 'PRESIONA ENTER', textStyle(11, COLORS.cyan, { stroke: '#04101f', strokeThickness: 4 }))
       .setOrigin(0.5);
     blink(this, prompt);
 
     this.add
-      .text(CX, GAME_HEIGHT - 22, '4 RIVALES · 1 TORRE · 1 CHIGÜIRE', textStyle(8, COLORS.dim))
+      .text(CX, GAME_HEIGHT - 18, 'PRODUCCION CAYO · SUBE LA TORRE · REINICIA EL NUCLEO', textStyle(8, COLORS.dim, { stroke: '#04101f', strokeThickness: 3 }))
       .setOrigin(0.5);
 
-    // Con avance guardado: se puede continuar o empezar de cero con N.
-    const saved = getMaxLevel();
-    const ignore = ['Escape'];
-    if (saved > 0) {
-      this.add
-        .text(CX, 432, `AVANCE: NIVEL ${saved + 1} DE ${TOWER.length} · N: NUEVA PARTIDA`, textStyle(8, COLORS.cyan, { stroke: '#04101f', strokeThickness: 3 }))
-        .setOrigin(0.5);
-      ignore.push('n', 'N');
-      this.input.keyboard.on('keydown-N', () => {
-        resetProgress();
-        this.registry.set('towerLevel', 0);
-        this.start(prompt);
-      });
+    if (options.length > 1) {
+      for (const k of ['UP', 'W']) {
+        this.input.keyboard.on(`keydown-${k}`, () => this.selectOption((this.selected - 1 + options.length) % options.length, optTexts, cursor));
+      }
+      for (const k of ['DOWN', 'S']) {
+        this.input.keyboard.on(`keydown-${k}`, () => this.selectOption((this.selected + 1) % options.length, optTexts, cursor));
+      }
+      this.input.keyboard.on('keydown-N', () => options[1].action());
+      this.input.keyboard.on('keydown-ENTER', () => options[this.selected].action());
+      this.input.keyboard.on('keydown-SPACE', () => options[this.selected].action());
+    } else {
+      onAnyInput(this, () => options[0].action(), { delay: 650, ignore: ['Escape'] });
     }
+  }
 
-    onAnyInput(this, () => this.start(prompt), { delay: 700, ignore });
+  selectOption(index, optTexts, cursor) {
+    if (this.starting || index === this.selected) return;
+    this.selected = index;
+    optTexts.forEach((t, i) => t.setColor(i === index ? COLORS.orange : COLORS.text));
+    cursor.setY(optTexts[index].y);
   }
 
   start(prompt) {
