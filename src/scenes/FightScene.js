@@ -12,6 +12,8 @@ import { createBackdrop } from '../backdrop.js';
 import { winLevel, getMaxLevel, getRun, saveRun } from '../progress.js';
 import { scoreFight, applyFight, isGameOver, finalBonus } from '../systems/score.js';
 import { addLives, addScore } from '../hud.js';
+import { hitSound } from '../systems/sfx.js';
+import { playSfx } from '../audio.js';
 
 const CX = GAME_WIDTH / 2;
 const FLOOR = 430;
@@ -117,6 +119,7 @@ export class FightScene extends Phaser.Scene {
       .setScale(2)
       .setAlpha(0);
     this.tweens.add({ targets: text, scale: 1, alpha: 1, duration: 250, ease: 'Back.Out' });
+    playSfx(this, 'round_start');
     this.time.delayedCall(900, () => {
       this.phase = 'fight';
       this.tweens.add({ targets: text, alpha: 0, duration: 250, onComplete: () => text.destroy() });
@@ -161,6 +164,7 @@ export class FightScene extends Phaser.Scene {
 
     attacker.didHit = true; // un ataque solo duele una vez
     const result = defender.receiveHit(attacker.move, attacker.facing);
+    playSfx(this, hitSound(attacker.move, result), { x: box.x + box.w / 2 });
     this.spark(box.x + box.w / 2, box.y + box.h / 2, result.blocked);
     defender.flash();
     this.cameras.main.shake(result.blocked ? 50 : 90, result.ko ? 0.01 : 0.004);
@@ -195,6 +199,7 @@ export class FightScene extends Phaser.Scene {
     this.brain = createBrain(TOWER[this.level].behavior, { level: this.level, difficulty: phase2 });
     this.cameras.main.shake(300, 0.01);
     this.cameras.main.flash(200, 255, 40, 80);
+    playSfx(this, 'enrage');
     const text = this.add
       .text(CX, 150, '¡ENFURECIDO!', textStyle(28, COLORS.red, { stroke: '#000', strokeThickness: 8 }))
       .setOrigin(0.5)
@@ -271,6 +276,8 @@ export class FightScene extends Phaser.Scene {
       .setAlpha(0);
     this.tweens.add({ targets: result, scale: 1, alpha: 1, duration: 400, ease: 'Back.Out', delay: 500 });
     this.time.delayedCall(800, () => this.showScore(fight, run, playerWon));
+    // El jingle entra con el cartel, después del sonido del KO.
+    this.time.delayedCall(500, () => playSfx(this, playerWon ? 'win' : 'lose'));
 
     const prompt = this.add
       .text(CX, 380, 'PRESIONA CUALQUIER BOTON', textStyle(12, COLORS.text, { stroke: '#000', strokeThickness: 4 }))

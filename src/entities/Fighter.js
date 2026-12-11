@@ -1,6 +1,8 @@
 import { addFighter } from '../fx.js';
 import { MOVES, BLOCK_FACTOR } from '../data/moves.js';
 import { bodyBox, attackBox, calcDamage, applyDamage } from '../systems/combat.js';
+import { whooshSound } from '../systems/sfx.js';
+import { playSfx } from '../audio.js';
 
 const WALK_SPEED = 230; // px/s
 const GRAVITY = 2700; // px/s²
@@ -126,6 +128,7 @@ export class Fighter {
     this.state = 'jump';
     this.vy = -JUMP_SPEED;
     this.force('jump');
+    playSfx(this.scene, 'jump', { x: this.x });
   }
 
   startAttack(id) {
@@ -135,6 +138,7 @@ export class Fighter {
     this.move = MOVES[id];
     this.didHit = false;
     this.force(this.move.anim);
+    playSfx(this.scene, whooshSound(this.move), { x: this.x });
   }
 
   // --- Golpes --------------------------------------------------------------
@@ -201,6 +205,7 @@ export class Fighter {
       if (this.y >= this.floorY) {
         this.y = this.floorY;
         this.vy = 0;
+        playSfx(this.scene, 'land', { x: this.x });
         if (this.state === 'jump') {
           this.state = 'idle';
           this.currentAnim = null;

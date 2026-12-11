@@ -4,6 +4,7 @@ import { PLAYER, TOWER } from '../data/fighters.js';
 import { addFighter } from '../fx.js';
 import { onAnyInput, blink } from '../input.js';
 import { createBackdrop } from '../backdrop.js';
+import { playSfx } from '../audio.js';
 
 const CX = GAME_WIDTH / 2;
 const FLOOR = 430;
@@ -52,7 +53,10 @@ export class VersusScene extends Phaser.Scene {
       .setAlpha(0);
     this.tweens.add({
       targets: vs, scale: 1, alpha: 1, duration: 300, delay: 450, ease: 'Back.Out',
-      onComplete: () => this.cameras.main.shake(180, 0.008),
+      onComplete: () => {
+        this.cameras.main.shake(180, 0.008);
+        playSfx(this, 'versus_hit');
+      },
     });
 
     const fight = this.add
@@ -75,6 +79,7 @@ export class VersusScene extends Phaser.Scene {
   go(key, data) {
     if (this.leaving) return;
     this.leaving = true;
+    playSfx(this, key === 'Tower' ? 'ui_back' : 'ui_confirm');
     this.cameras.main.fadeOut(300, 0, 0, 0);
     this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start(key, data));
   }

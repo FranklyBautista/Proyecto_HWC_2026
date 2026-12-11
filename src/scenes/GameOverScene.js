@@ -9,6 +9,7 @@ import { addScore } from '../hud.js';
 import { getRecords, addRecord, getLastName, setLastName } from '../records.js';
 import { qualifies } from '../systems/records.js';
 import { addRecordsTable, addNameEntry } from '../recordsTable.js';
+import { playSfx } from '../audio.js';
 
 const CX = GAME_WIDTH / 2;
 const FLOOR = 430;
@@ -59,6 +60,7 @@ export class GameOverScene extends Phaser.Scene {
       .setAlpha(0);
     this.tweens.add({ targets: title, scale: 1, alpha: 1, duration: 500, ease: 'Back.Out' });
     if (!victory) this.cameras.main.shake(250, 0.006);
+    playSfx(this, victory ? 'tower_clear' : 'gameover');
 
     const reached = victory ? 'VENCISTE AL JEFE FINAL' : rival.boss ? 'CAISTE ANTE EL JEFE FINAL' : `LLEGASTE AL NIVEL ${floor + 1} DE ${TOWER.length}`;
     this.add.text(CX, 150, reached, textStyle(12, COLORS.cyan, { stroke: '#000', strokeThickness: 4 })).setOrigin(0.5);
@@ -108,6 +110,8 @@ export class GameOverScene extends Phaser.Scene {
   go(key) {
     if (this.leaving) return;
     this.leaving = true;
+    // Esc vuelve al inicio; cualquier otro botón reinicia la partida.
+    playSfx(this, key === 'Title' ? 'ui_back' : 'ui_confirm');
     this.cameras.main.fadeOut(350, 0, 0, 0);
     this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start(key));
   }

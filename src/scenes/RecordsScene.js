@@ -6,6 +6,7 @@ import { onAnyInput, blink } from '../input.js';
 import { createBackdrop } from '../backdrop.js';
 import { getRecords } from '../records.js';
 import { addRecordsTable } from '../recordsTable.js';
+import { playSfx } from '../audio.js';
 
 const CX = GAME_WIDTH / 2;
 
@@ -47,6 +48,7 @@ export class RecordsScene extends Phaser.Scene {
   back() {
     if (this.leaving) return;
     this.leaving = true;
+    playSfx(this, 'ui_back');
     this.cameras.main.fadeOut(300, 0, 0, 0);
     this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Title'));
   }

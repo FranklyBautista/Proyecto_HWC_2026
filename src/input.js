@@ -1,7 +1,10 @@
+import { isMuteKey } from './audio.js';
+
 /**
  * Llama a `cb` la primera vez que el jugador presiona cualquier tecla, clic/toque
  * o botón de gamepad. Se arma tras `delay` ms para evitar saltos accidentales
- * entre pantallas. Las teclas de `ignore` (p. ej. Escape) no cuentan.
+ * entre pantallas. Las teclas de `ignore` (p. ej. Escape) no cuentan, ni la de
+ * silenciar (M).
  */
 export function onAnyInput(scene, cb, { delay = 350, ignore = ['Escape'] } = {}) {
   let done = false;
@@ -12,7 +15,7 @@ export function onAnyInput(scene, cb, { delay = 350, ignore = ['Escape'] } = {})
     cb();
   };
   const onKey = (e) => {
-    if (e.repeat || ignore.includes(e.key)) return;
+    if (e.repeat || ignore.includes(e.key) || isMuteKey(e.key)) return;
     fire();
   };
   const onPointer = () => fire();
