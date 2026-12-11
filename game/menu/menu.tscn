@@ -1,0 +1,64 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/menu/menu.gd" id="1"]
+
+[node name="Menu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1")
+
+[node name="Fondo" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Centro" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Caja" type="VBoxContainer" parent="Centro"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Titulo" type="Label" parent="Centro/Caja"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 96
+text = "CAPI"
+horizontal_alignment = 1
+
+[node name="Subtitulo" type="Label" parent="Centro/Caja"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "La torre del capibara"
+horizontal_alignment = 1
+
+[node name="Espacio" type="Control" parent="Centro/Caja"]
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+
+[node name="Jugar" type="Button" parent="Centro/Caja"]
+custom_minimum_size = Vector2(260, 52)
+layout_mode = 2
+text = "Jugar"
+
+[node name="Records" type="Button" parent="Centro/Caja"]
+custom_minimum_size = Vector2(260, 52)
+layout_mode = 2
+disabled = true
+text = "Récords (pronto)"
+
+[node name="Salir" type="Button" parent="Centro/Caja"]
+custom_minimum_size = Vector2(260, 52)
+layout_mode = 2
+text = "Salir"
