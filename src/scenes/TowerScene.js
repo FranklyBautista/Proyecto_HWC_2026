@@ -33,12 +33,12 @@ export class TowerScene extends Phaser.Scene {
     const level = Phaser.Math.Clamp(this.registry.get('towerLevel') ?? 0, 0, maxLevel);
     const rival = TOWER[level];
 
-    this.drawTower();
+    this.drawTower(maxLevel);
     TOWER.forEach((f, i) => this.drawCard(f, i, level, maxLevel));
 
     // Protagonista (izquierda) contra el rival actual (derecha).
     this.drawSide(160, PLAYER, 'TU', COLORS.cyan, false);
-    this.drawSide(800, rival, rival.boss ? 'JEFE FINAL' : `RIVAL ${level + 1}`, rival.boss ? COLORS.red : COLORS.orange, true);
+    this.drawSide(800, rival, rival.boss ? 'JEFE FINAL' : `PISO ${level + 1}`, rival.accent ?? COLORS.orange, true);
 
     this.drawClimber(level);
 
@@ -68,7 +68,7 @@ export class TowerScene extends Phaser.Scene {
     this.scene.restart({ quick: true });
   }
 
-  drawTower() {
+  drawTower(maxLevel = 0) {
     const left = CX - CARD_W / 2 - 18;
     const right = CX + CARD_W / 2 + 6;
     const top = cardY(TOWER.length - 1) - CARD_H / 2 - 14;
@@ -80,6 +80,10 @@ export class TowerScene extends Phaser.Scene {
       g.lineStyle(1, 0x0b1430, 1);
       for (let y = top; y < TOWER_BOTTOM + 8; y += 10) g.lineBetween(x, y, x + 12, y);
     }
+    // Riel de energía cian en el pilar izquierdo que sube hasta el piso alcanzado.
+    const reachedY = cardY(Math.min(maxLevel, TOWER.length - 1));
+    g.fillStyle(COLORS.cyanHex, 0.85).fillRect(left + 4, reachedY, 4, TOWER_BOTTOM - reachedY + 6);
+
     // Almenas superiores y base.
     g.fillStyle(0x1b2a55, 1).fillRect(left, top - 6, right - left + 12, 8);
     for (let x = left; x <= right; x += 24) g.fillRect(x, top - 16, 12, 10);
@@ -97,7 +101,9 @@ export class TowerScene extends Phaser.Scene {
     const defeated = i < maxLevel;
     const locked = i > maxLevel;
     const current = i === level;
-    const borderColor = fighter.boss ? COLORS.redHex : current ? COLORS.cyanHex : COLORS.panelBorder;
+    const accentHex = fighter.accentHex ?? COLORS.cyanHex;
+    const accent = fighter.accent ?? COLORS.cyan;
+    const borderColor = locked ? COLORS.panelBorder : current ? accentHex : fighter.boss ? COLORS.redHex : COLORS.panelBorder;
 
     const card = this.add.container(0, 0);
     const bg = this.add.rectangle(CX, y, CARD_W, CARD_H, COLORS.panel, 0.95).setStrokeStyle(2, borderColor);
@@ -107,10 +113,10 @@ export class TowerScene extends Phaser.Scene {
     if (locked) face.setTintFill(0x000000);
     const label = this.add.text(
       x0 + 96, y - 26,
-      fighter.boss ? 'JEFE FINAL' : `NIVEL ${i + 1}`,
-      textStyle(8, fighter.boss ? COLORS.red : COLORS.dim),
+      fighter.zone ?? (fighter.boss ? 'JEFE FINAL' : `NIVEL ${i + 1}`),
+      textStyle(8, locked ? COLORS.dim : accent),
     );
-    const name = this.add.text(x0 + 96, y - 8, locked ? '???' : fighter.name, textStyle(12, locked ? COLORS.dim : COLORS.text));
+    const name = this.add.text(x0 + 96, y - 8, locked ? '???' : fighter.name, textStyle(10, locked ? COLORS.dim : COLORS.text));
     const title = this.add.text(x0 + 96, y + 14, locked ? 'BLOQUEADO' : fighter.title, textStyle(8, locked ? COLORS.dim : COLORS.cyan));
     card.add([bg, faceBg, face, label, name, title]);
 
@@ -129,7 +135,7 @@ export class TowerScene extends Phaser.Scene {
 
     if (current) {
       // Marco que late alrededor del combate actual.
-      const glow = this.add.rectangle(CX, y, CARD_W + 10, CARD_H + 10).setStrokeStyle(3, COLORS.cyanHex);
+      const glow = this.add.rectangle(CX, y, CARD_W + 10, CARD_H + 10).setStrokeStyle(3, accentHex);
       this.tweens.add({ targets: glow, alpha: 0.2, duration: 500, yoyo: true, repeat: -1 });
     }
   }
