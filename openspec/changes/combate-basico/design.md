@@ -37,3 +37,13 @@ src/
   puñetazo fuerte, U patada ligera, I patada fuerte, L bloquear.
 - **Los sprites no se tocan.** Se usan sus animaciones por nombre
   (`capibara_punch_light`, etc.) y el punto entre los pies del JSON.
+
+## Salto
+
+Sube ~230 px (gravedad 3000 px/s², impulso 1175 px/s) y avanza ~225 px en ~0,8 s
+(290 px/s en el aire). El alto de un luchador es ~230 px y el ancho de los dos cuerpos
+juntos ~155 px, así que saltando hacia el rival se pasa por encima y se cae a su
+espalda: en el aire los cuerpos no chocan (`separate` solo actúa en el suelo).
+La dirección se toma al despegar: el jugador puede corregirla con las flechas, y la IA
+(que no da órdenes en el aire) sigue la de despegue.
+

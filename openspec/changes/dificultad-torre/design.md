@@ -45,12 +45,33 @@ cerebros de `src/ai/`. Ahora esos números salen de este algoritmo.
 - **Fase 2 del jefe:** al bajar del 50 % de vida, `FightScene` crea un cerebro nuevo
   con `difficulty.phase2` y muestra "¡ENFURECIDO!".
 - **Reintentos:** el `registry` guarda `retries[piso]`; perder suma 1 y ganar lo reinicia.
-- `rivalHp = 100 × hpMult`; `attackCooldown` tiene un mínimo de 500 ms y
-  `reactionMs`, de 120 ms (límites de `ia-rivales`).
+- `rivalHp = 100 × hpMult`; `attackCooldown` tiene un mínimo de 350 ms y
+  `reactionMs`, de 100 ms.
 
-El perfil trae más parámetros (`punishChance`, `antiAirChance`, `mistakeChance`,
-`heavyRatio`, `preferredDistance`, `damageMult`, `speedMult`) y el ajuste en vivo
-(`adaptProfile`), que los cerebros todavía no usan. Quedan como tareas.
+## Cómo se usa cada parámetro
+
+| Parámetro | Dónde |
+|---|---|
+| `attackCooldown`, `aggression` | cerebros agresivo y defensivo (`src/ai/`) |
+| `heavyRatio` | el agresivo elige golpe fuerte con esa probabilidad |
+| `reactionMs`, `blockChance` | guardia: el defensivo y los reflejos de los demás |
+| `antiAirChance` | reflejos: golpe fuerte a quien salta cerca |
+| `punishChance` | reflejos: golpe a quien falló y se está recuperando |
+| `mistakeChance` | reflejos: cada uno puede fallar con esta probabilidad |
+| `damageMult`, `speedMult` | `Fighter`: daño de sus golpes y velocidad al caminar y saltar |
+
+Los **reflejos** (`src/ai/reflexes.js`) envuelven a cualquier cerebro en `createBrain`:
+si ninguno actúa, decide el cerebro de siempre. El agresivo, además, a veces salta
+por encima del jugador cuando está cerca esperando su turno (`aggression × 0.35`).
+
+Solo `preferredDistance` y el ajuste en vivo (`adaptProfile`) siguen sin usarse.
+
+## Más difícil (ajuste tras jugarlo)
+
+El juego resultaba fácil: el agresivo nunca bloqueaba, nadie castigaba ni hacía
+antiaéreos y el rival pegaba como el jugador. Además de conectar todo lo anterior,
+los perfiles subieron: el piso 1 queda cerca de lo que antes era el piso 2, y el jefe
+reacciona en 125 ms, bloquea el 65 % y pega un 30 % más que el chigüire.
 
 ## Decisiones
 

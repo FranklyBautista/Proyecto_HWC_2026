@@ -24,6 +24,10 @@ El chigüire SHALL poder caminar a izquierda y derecha, saltar, agacharse y bloq
 - **WHEN** el jugador pulsa `W` en el suelo
 - **THEN** el chigüire sube y vuelve a caer al suelo, y no puede saltar de nuevo en el aire
 
+#### Scenario: Saltar por encima del rival
+- **WHEN** el chigüire o el rival saltan hacia el otro estando pegados
+- **THEN** pasan por encima, caen del otro lado y ambos se giran para mirarse
+
 #### Scenario: Mirar al rival
 - **WHEN** el chigüire pasa al otro lado del rival
 - **THEN** su sprite se voltea y queda de frente al rival

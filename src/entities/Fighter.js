@@ -5,8 +5,12 @@ import { whooshSound } from '../systems/sfx.js';
 import { playSfx } from '../audio.js';
 
 const WALK_SPEED = 230; // px/s
-const GRAVITY = 2700; // px/s²
-const JUMP_SPEED = 980; // px/s hacia arriba
+// Salto: sube ~230 px (los pies pasan a la altura de la cabeza del rival sin salirse de
+// la pantalla) y avanza ~225 px en el aire (más que el ancho de los dos cuerpos juntos,
+// ~155 px), así se puede pasar por encima del rival y caer a su espalda.
+const GRAVITY = 3000; // px/s²
+const JUMP_SPEED = 1175; // px/s hacia arriba
+const AIR_SPEED = 290; // px/s de avance en el aire
 const BUFFER_MS = 160; // un botón pulsado un poco antes de poder actuar no se pierde
 /** Límites de la arena (px). Con margen, para que un luchador caído en KO no se corte en el borde. */
 export const ARENA = { min: 120, max: 840 };
@@ -26,7 +30,11 @@ export const ARENA = { min: 120, max: 840 };
  * que viene del teclado (jugador) o de la IA (rival).
  */
 export class Fighter {
-  constructor(scene, { data, x, floorY, facing, scale, maxHp }) {
+  /**
+   * `damageMult` y `speedMult` vienen del perfil de dificultad (solo para el rival):
+   * multiplican el daño de sus golpes y su velocidad al caminar y saltar.
+   */
+  constructor(scene, { data, x, floorY, facing, scale, maxHp, damageMult = 1, speedMult = 1 }) {
     this.scene = scene;
     this.data = data;
     this.sheet = data.sprite;
@@ -38,6 +46,9 @@ export class Fighter {
     this.scale = scale;
     this.maxHp = maxHp;
     this.hp = maxHp;
+    this.damageMult = damageMult;
+    this.speedMult = speedMult;
+    this.jumpDir = 0; // dirección tomada al despegar (-1, 0 o 1)
 
     this.state = 'idle';
     this.vy = 0; // velocidad vertical
@@ -81,7 +92,9 @@ export class Fighter {
       if ((this.state === 'recover' || this.state === 'hit') && this.timer <= 0) this.state = 'idle';
 
       if (this.free) this.control(intent, s);
-      else if (this.state === 'jump') this.x += this.dir(intent) * WALK_SPEED * 0.8 * s;
+      // En el aire: se puede corregir con las flechas; si no se toca nada (la IA no da
+      // órdenes en el aire), sigue la dirección con que despegó.
+      else if (this.state === 'jump') this.x += (this.dir(intent) || this.jumpDir) * AIR_SPEED * this.speedMult * s;
     }
 
     this.physics(s);
@@ -108,11 +121,11 @@ export class Fighter {
   control(intent, s) {
     const dir = this.dir(intent);
     if (this.bufAttackT > 0 && this.bufAttack) return this.startAttack(this.bufAttack);
-    if (this.bufJumpT > 0) return this.startJump();
+    if (this.bufJumpT > 0) return this.startJump(dir);
     if (intent.block) return this.setGround('block', 'block');
     if (intent.crouch) return this.setGround('crouch', 'crouch');
     if (dir !== 0) {
-      this.x += dir * WALK_SPEED * s;
+      this.x += dir * WALK_SPEED * this.speedMult * s;
       return this.setGround('walk', 'walk');
     }
     return this.setGround('idle', 'idle');
@@ -123,8 +136,9 @@ export class Fighter {
     this.loop(anim);
   }
 
-  startJump() {
+  startJump(dir = 0) {
     this.bufJumpT = 0;
+    this.jumpDir = dir;
     this.state = 'jump';
     this.vy = -JUMP_SPEED;
     this.force('jump');
@@ -158,12 +172,13 @@ export class Fighter {
   }
 
   /**
-   * Recibe un golpe. `dir` es hacia dónde lo empuja (la dirección en que mira quien golpea).
+   * Recibe un golpe. `dir` es hacia dónde lo empuja (la dirección en que mira quien golpea)
+   * y `damageMult`, el multiplicador de daño de quien golpea.
    * Devuelve { damage, blocked, ko }.
    */
-  receiveHit(move, dir) {
+  receiveHit(move, dir, damageMult = 1) {
     const blocked = this.state === 'block';
-    const damage = calcDamage(move.damage, blocked, BLOCK_FACTOR);
+    const damage = calcDamage(Math.max(1, Math.round(move.damage * damageMult)), blocked, BLOCK_FACTOR);
     this.hp = applyDamage(this.hp, damage);
     this.kvx = dir * move.knockback * (blocked ? 0.4 : 1);
     this.bufAttack = null;

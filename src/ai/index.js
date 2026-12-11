@@ -1,5 +1,6 @@
 import { createAggressiveBrain } from './aggressive.js';
 import { createDefensiveBrain } from './defensive.js';
+import { withReflexes } from './reflexes.js';
 
 /** El rival mixto cambia de comportamiento cada 4 a 7 segundos. */
 const SWITCH_MIN_MS = 4000;
@@ -24,10 +25,14 @@ function createMixedBrain(opts) {
 
 /**
  * Fábrica de cerebros. `behavior` es 'aggressive', 'defensive' o 'mixed';
- * si falta o no se conoce se usa el agresivo.
+ * si falta o no se conoce se usa el agresivo. Todos llevan reflejos (src/ai/reflexes.js).
  */
 export function createBrain(behavior, opts = {}) {
-  if (behavior === 'defensive') return createDefensiveBrain(opts);
-  if (behavior === 'mixed') return createMixedBrain(opts);
-  return createAggressiveBrain(opts);
+  let brain;
+  if (behavior === 'defensive') brain = createDefensiveBrain(opts);
+  else if (behavior === 'mixed') brain = createMixedBrain(opts);
+  else brain = createAggressiveBrain(opts);
+  // Reflejos (guardia, antiaéreo, castigo) para todos. El defensivo ya trae su propia
+  // guardia, así que a él no se le suma otra.
+  return withReflexes(brain, { ...opts, guard: behavior !== 'defensive' });
 }
