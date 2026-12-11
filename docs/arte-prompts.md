@@ -26,10 +26,10 @@ Cada piso encaja con su rival.
 
 | Archivo | Rival | Prompt (tras la frase de estilo) |
 |---|---|---|
-| `piso1.png` | Pio Becario, *junior sin café* | Una oficina de becarios de noche: escritorios con monitores encendidos, tazas de café vacías, notas adhesivas pegadas, una lámpara de escritorio, cajas de pizza, ventanal con una ciudad lejana. Ambiente cansado y acogedor, tonos azules. |
-| `piso2.png` | Cardenal Spam, *rey del correo basura* | Un centro de correo electrónico: un buzón gigante de pared, sobres y avioncitos de papel flotando, antenas y servidores con luces rojas y naranjas, cables que cruzan el techo. Ambiente saturado y caótico, con rojo y naranja. |
-| `piso3.png` | Loro Overflow, *copia y pega sin leer* | Una sala llena de pantallas con ventanas de código idénticas repetidas, hojas impresas pegadas en la pared, una enorme pantalla central con bloques de código, pilas de libros y manuales, un reloj de pared. Ambiente verde-cian, mucho "copiar y pegar". |
-| `piso4.png` | CHIGÜIRE.EXE, *versión corrupta* | La cúpula en lo alto de la torre: una cúpula de cristal agrietada bajo un cielo nocturno con luna enorme, píxeles y bloques corruptos flotando, glitch rojo y magenta, circuitos rojos brillando en el suelo, ambiente épico de jefe final. |
+| `piso1.png` | Mariposa Bug, *primer bug en producción* | Lobby nocturno de desarrollo (Frontend · Jardín de Glitch): ventanales con ciudad de noche, monitores CRT y plantas pixeladas en los costados, cuadros de glitch rosa y cian flotando cerca de las ventanas. Centro más oscuro y limpio para pelear. |
+| `piso2.png` | Rata de Circuitos, *cortocircuita tus placas* | Sótano de hardware (Backend · Sótano de Circuitos): muros de placa madre PCB verde gigante con pistas doradas, microchips, cables gruesos colgando en las esquinas y chispas eléctricas pixeladas. |
+| `piso3.png` | Perro Firewall, *guardián del puerto 443* | Bóveda de seguridad (Seguridad · Cortafuegos Root): pilares blindados de servidores con franjas de peligro, láseres de seguridad naranja/rojo al fondo, balizas de alarma y escapes de vapor pixelado. |
+| `piso4.png` | PAJARITO.EXE, *admin en bucle infinito* | Cúpula de cristal agrietada en lo alto de la torre (La Cúpula · Núcleo main): cielo nocturno con luna pixelada detrás del vidrio roto, engranajes gigantes a los lados, cuadros de glitch rojo-magenta y circuitos fracturados. |
 
 ## Menú (carpeta `public/assets/menu/`, 16:9)
 
