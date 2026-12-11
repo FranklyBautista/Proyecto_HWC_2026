@@ -4,6 +4,7 @@ import { PLAYER, TOWER } from '../data/fighters.js';
 import { addFighter, addFace } from '../fx.js';
 import { onAnyInput, blink } from '../input.js';
 import { createBackdrop } from '../backdrop.js';
+import { getMaxLevel } from '../progress.js';
 
 const CX = GAME_WIDTH / 2;
 const CARD_W = 300;
@@ -20,15 +21,20 @@ export class TowerScene extends Phaser.Scene {
     super('Tower');
   }
 
-  create() {
+  create({ quick = false } = {}) {
+    // La escena se reutiliza entre visitas: hay que reiniciar este indicador al entrar.
+    this.leaving = false;
     this.updateBackdrop = createBackdrop(this, { rainAlpha: 0.1 });
-    this.cameras.main.fadeIn(350, 0, 0, 0);
+    // Al cambiar de piso la escena se reinicia "rápido", sin el fundido de entrada.
+    this.cameras.main.fadeIn(quick ? 1 : 350, 0, 0, 0);
 
-    const level = Phaser.Math.Clamp(this.registry.get('towerLevel') ?? 0, 0, TOWER.length - 1);
+    // `maxLevel` es el piso más alto abierto; `level`, el piso elegido (nunca más alto que `maxLevel`).
+    const maxLevel = getMaxLevel();
+    const level = Phaser.Math.Clamp(this.registry.get('towerLevel') ?? 0, 0, maxLevel);
     const rival = TOWER[level];
 
     this.drawTower();
-    TOWER.forEach((f, i) => this.drawCard(f, i, level));
+    TOWER.forEach((f, i) => this.drawCard(f, i, level, maxLevel));
 
     // Protagonista (izquierda) contra el rival actual (derecha).
     this.drawSide(160, PLAYER, 'TU', COLORS.cyan, false);
@@ -40,10 +46,26 @@ export class TowerScene extends Phaser.Scene {
       .text(CX, 497, 'PRESIONA CUALQUIER BOTON PARA PELEAR', textStyle(12, COLORS.text, { stroke: '#000', strokeThickness: 4 }))
       .setOrigin(0.5);
     blink(this, prompt);
-    this.add.text(CX, 524, 'ESC: VOLVER AL INICIO', textStyle(8, COLORS.dim)).setOrigin(0.5);
+    const hint = maxLevel > 0 ? 'FLECHAS: ELEGIR PISO · ESC: VOLVER AL INICIO' : 'ESC: VOLVER AL INICIO';
+    this.add.text(CX, 524, hint, textStyle(8, COLORS.dim)).setOrigin(0.5);
 
     this.input.keyboard.once('keydown-ESC', () => this.goTo('Title'));
-    onAnyInput(this, () => this.goTo('Versus', { level }), { delay: 900 });
+    // Flecha arriba sube de piso, flecha abajo baja (también W y S), solo entre los abiertos.
+    for (const key of ['UP', 'W']) this.input.keyboard.on(`keydown-${key}`, () => this.choose(level, +1, maxLevel));
+    for (const key of ['DOWN', 'S']) this.input.keyboard.on(`keydown-${key}`, () => this.choose(level, -1, maxLevel));
+    // Las teclas de elegir piso no cuentan como "cualquier botón" para pelear.
+    onAnyInput(this, () => this.goTo('Versus', { level }), {
+      delay: 900,
+      ignore: ['Escape', 'ArrowUp', 'ArrowDown', 'w', 'W', 's', 'S'],
+    });
+  }
+
+  /** Cambia el piso elegido (solo hasta el más alto abierto) y vuelve a dibujar la torre. */
+  choose(level, step, maxLevel) {
+    const next = Phaser.Math.Clamp(level + step, 0, maxLevel);
+    if (next === level || this.leaving) return;
+    this.registry.set('towerLevel', next);
+    this.scene.restart({ quick: true });
   }
 
   drawTower() {
@@ -64,10 +86,16 @@ export class TowerScene extends Phaser.Scene {
     g.fillStyle(0x24366b, 1).fillRect(left - 10, TOWER_BOTTOM + 8, right - left + 32, 10);
   }
 
-  drawCard(fighter, i, level) {
+  /**
+   * Tarjeta de un piso. Tres estados según el avance:
+   * vencido (i < maxLevel), abierto (i === maxLevel) o bloqueado (i > maxLevel).
+   * `level` es el piso elegido (el que tiene el marco que late).
+   */
+  drawCard(fighter, i, level, maxLevel) {
     const y = cardY(i);
     const x0 = CX - CARD_W / 2;
-    const defeated = i < level;
+    const defeated = i < maxLevel;
+    const locked = i > maxLevel;
     const current = i === level;
     const borderColor = fighter.boss ? COLORS.redHex : current ? COLORS.cyanHex : COLORS.panelBorder;
 
@@ -75,23 +103,28 @@ export class TowerScene extends Phaser.Scene {
     const bg = this.add.rectangle(CX, y, CARD_W, CARD_H, COLORS.panel, 0.95).setStrokeStyle(2, borderColor);
     const faceBg = this.add.rectangle(x0 + 46, y, 76, CARD_H - 12, 0x070c1f).setStrokeStyle(1, borderColor, 0.6);
     const face = addFace(this, x0 + 46, y + 2, fighter, { scale: 1.55, flip: true });
+    // Bloqueado: el retrato se ve como una silueta negra, sin revelar al rival.
+    if (locked) face.setTintFill(0x000000);
     const label = this.add.text(
       x0 + 96, y - 26,
       fighter.boss ? 'JEFE FINAL' : `NIVEL ${i + 1}`,
       textStyle(8, fighter.boss ? COLORS.red : COLORS.dim),
     );
-    const name = this.add.text(x0 + 96, y - 8, fighter.name, textStyle(12, COLORS.text));
-    const title = this.add.text(x0 + 96, y + 14, fighter.title, textStyle(8, COLORS.cyan));
+    const name = this.add.text(x0 + 96, y - 8, locked ? '???' : fighter.name, textStyle(12, locked ? COLORS.dim : COLORS.text));
+    const title = this.add.text(x0 + 96, y + 14, locked ? 'BLOQUEADO' : fighter.title, textStyle(8, locked ? COLORS.dim : COLORS.cyan));
     card.add([bg, faceBg, face, label, name, title]);
 
-    if (defeated) {
-      card.setAlpha(0.45);
-      this.add
-        .text(CX + 118, y + 4, 'K.O.', textStyle(20, COLORS.red, { stroke: '#000', strokeThickness: 4 }))
-        .setOrigin(0.5)
-        .setAngle(-14);
-    } else if (!current) {
-      card.setAlpha(0.75);
+    if (locked) {
+      card.setAlpha(0.7);
+      this.drawPadlock(CX + 118, y + 2);
+    } else {
+      if (defeated) {
+        this.add
+          .text(CX + 118, y + 4, 'K.O.', textStyle(20, COLORS.red, { stroke: '#000', strokeThickness: 4 }))
+          .setOrigin(0.5)
+          .setAngle(-14);
+      }
+      card.setAlpha(current ? 1 : defeated ? 0.45 : 0.75);
     }
 
     if (current) {
@@ -99,6 +132,15 @@ export class TowerScene extends Phaser.Scene {
       const glow = this.add.rectangle(CX, y, CARD_W + 10, CARD_H + 10).setStrokeStyle(3, COLORS.cyanHex);
       this.tweens.add({ targets: glow, alpha: 0.2, duration: 500, yoyo: true, repeat: -1 });
     }
+  }
+
+  /** Candado dibujado con formas simples, centrado en (x, y). */
+  drawPadlock(x, y) {
+    const color = 0x8fa3d6;
+    const g = this.add.graphics();
+    g.lineStyle(4, color, 1).beginPath().arc(x, y - 4, 8, Math.PI, 0, false).strokePath();
+    g.fillStyle(color, 1).fillRect(x - 12, y - 4, 24, 18);
+    g.fillStyle(0x070c1f, 1).fillRect(x - 2, y + 2, 4, 7);
   }
 
   drawSide(x, fighter, tag, tagColor, flip) {
