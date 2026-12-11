@@ -10,6 +10,9 @@ import { duelScore, duelWinner } from '../systems/duelScore.js';
 import { getDueloNet } from '../net/session.js';
 import { MSG, STATE_HZ, isNewer } from '../net/protocol.js';
 import { blink } from '../input.js';
+import { playMusic, stopMusic } from '../music.js';
+import { playSfx } from '../audio.js';
+import { hitSound } from '../systems/sfx.js';
 
 const CX = GAME_WIDTH / 2;
 const FLOOR = 430;
@@ -65,6 +68,7 @@ export class DueloScene extends Phaser.Scene {
     ];
     this.shadows = this.f.map((fighter) => this.add.ellipse(fighter.x, FLOOR, 150, 20, 0x000000, 0.45).setDepth(-1));
 
+    playMusic(this, 'combate');
     this.controls = createPlayerControls(this);
     this.hud = this.add.graphics().setDepth(20);
     this.drawHudLabels(data);
@@ -119,6 +123,7 @@ export class DueloScene extends Phaser.Scene {
       .setScale(2)
       .setAlpha(0);
     this.tweens.add({ targets: this.introText, scale: 1, alpha: 1, duration: 250, ease: 'Back.Out' });
+    playSfx(this, 'round_start');
   }
 
   setPhase(phase) {
@@ -207,12 +212,14 @@ export class DueloScene extends Phaser.Scene {
     this.stats[i].damage += result.damage;
     const x = box.x + box.w / 2;
     const y = box.y + box.h / 2;
-    this.hitEffect(j, x, y, result.blocked, result.ko);
-    this.pendingEvents.push({ who: j, x: Math.round(x), y: Math.round(y), blocked: result.blocked, ko: result.ko });
+    const sfx = hitSound(attacker.move, result); // el anfitrión decide el sonido y lo envía, así los dos oyen lo mismo
+    this.hitEffect(j, x, y, result.blocked, result.ko, sfx);
+    this.pendingEvents.push({ who: j, x: Math.round(x), y: Math.round(y), blocked: result.blocked, ko: result.ko, sfx });
   }
 
   /** Chispa, destello y temblor: lo ven los dos jugadores (el invitado lo recibe por red). */
-  hitEffect(who, x, y, blocked, ko) {
+  hitEffect(who, x, y, blocked, ko, sfx) {
+    if (sfx) playSfx(this, sfx, { x });
     const spark = this.add.sprite(x, y, 'capibara', 0).setScale(blocked ? 1.6 : 2.4).setDepth(15);
     if (blocked) spark.setTint(COLORS.cyanHex);
     spark.play('capibara_fx_hit');
@@ -261,7 +268,7 @@ export class DueloScene extends Phaser.Scene {
     this.lastT = s.t;
     s.f.forEach((snap, i) => this.f[i].applySnapshot(snap));
     if (s.phase === 'fight') this.setPhase('fight');
-    for (const ev of s.ev ?? []) this.hitEffect(ev.who, ev.x, ev.y, ev.blocked, ev.ko);
+    for (const ev of s.ev ?? []) this.hitEffect(ev.who, ev.x, ev.y, ev.blocked, ev.ko, ev.sfx);
   }
 
   onFin({ winner, scores }) {
@@ -278,6 +285,8 @@ export class DueloScene extends Phaser.Scene {
     const won = winner === me;
     const title = winner === null ? 'EMPATE' : won ? '¡GANASTE!' : '¡PERDISTE!';
     const color = winner === null ? COLORS.cyan : won ? COLORS.orange : COLORS.red;
+    stopMusic(); // deja sitio al sonido de victoria o derrota
+    if (winner !== null) this.time.delayedCall(500, () => playSfx(this, won ? 'win' : 'lose'));
 
     const shade = this.add.rectangle(CX, 250, GAME_WIDTH, 250, 0x070c1f, 0.78).setDepth(29).setAlpha(0);
     this.tweens.add({ targets: shade, alpha: 1, duration: 300, delay: 400 });

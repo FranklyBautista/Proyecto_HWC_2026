@@ -5,6 +5,7 @@ import { addFighter, addFace } from '../fx.js';
 import { ROSTER, getCharacter } from '../data/roster.js';
 import { getDueloNet } from '../net/session.js';
 import { MSG } from '../net/protocol.js';
+import { playMusic } from '../music.js';
 
 const CX = GAME_WIDTH / 2;
 const FLOOR = 446;
@@ -26,6 +27,7 @@ export class SelectScene extends Phaser.Scene {
 
   create() {
     this.leaving = false;
+    playMusic(this, 'menu'); // vuelve el tema del menú (tras una revancha la música de combate se apagó)
     this.started = false;
     this.net = getDueloNet(this.registry);
     this.isHost = this.net.role === 'host';

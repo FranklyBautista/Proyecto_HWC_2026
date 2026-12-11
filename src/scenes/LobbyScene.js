@@ -3,6 +3,7 @@ import { GAME_WIDTH, GAME_HEIGHT, COLORS, textStyle } from '../config.js';
 import { createBackdrop } from '../backdrop.js';
 import { blink } from '../input.js';
 import { getDueloNet } from '../net/session.js';
+import { playMusic } from '../music.js';
 
 const CX = GAME_WIDTH / 2;
 const OPTIONS = ['CREAR SALA', 'UNIRSE A UNA SALA', 'VOLVER'];
@@ -28,6 +29,7 @@ export class LobbyScene extends Phaser.Scene {
 
   create() {
     this.leaving = false;
+    playMusic(this, 'menu'); // vuelve el tema del menú (tras una revancha la música de combate se apagó)
     this.mode = 'menu'; // 'menu' | 'esperando' | 'codigo'
     this.net = getDueloNet(this.registry);
     this.net.leave(); // por si veníamos de un duelo anterior
