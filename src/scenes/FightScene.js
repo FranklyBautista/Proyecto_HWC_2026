@@ -8,6 +8,14 @@ import { createPlayerControls } from '../systems/controls.js';
 import { createBrain } from '../ai/index.js';
 import { getDifficulty, BOSS_PHASE_2_AT } from '../systems/difficulty.js';
 import { rectsOverlap, BODY_HALF_W } from '../systems/combat.js';
+import {
+  POWERUP_TYPES,
+  PICKUP_LIFETIME_MS,
+  pickPowerupType,
+  nextSpawnDelay,
+  powerupBox,
+  applyPowerup,
+} from '../systems/powerups.js';
 import { onAnyInput, blink } from '../input.js';
 import { createBackdrop } from '../backdrop.js';
 import { addFace } from '../fx.js';
@@ -21,6 +29,8 @@ const CX = GAME_WIDTH / 2;
 const FLOOR = 430;
 const SCALE = 3.2;
 const BAR = { w: 330, h: 22, y: 36, pad: 86 };
+const AI_TAG = { aggressive: 'IA: AGRESIVO', defensive: 'IA: DEFENSIVO', mixed: 'IA: MIXTO', boss: 'JEFE · FASE 1' };
+const PATTERN_TAG = { rush: 'PATRON: RAFAGA', gears: 'PATRON: ENGRANAJES', ambush: 'PATRON: EMBOSCADA' };
 
 /**
  * El combate 1 contra 1.
@@ -64,7 +74,12 @@ export class FightScene extends Phaser.Scene {
     this.shadows = [this.player, this.rival].map((f) => this.add.ellipse(f.x, FLOOR, 150, 20, 0x000000, 0.45).setDepth(-1));
 
     this.controls = createPlayerControls(this);
-    this.brain = createBrain(rivalData.behavior, { level, difficulty: this.difficulty });
+    this.brain = createBrain(rivalData.behavior, { level, difficulty: this.difficulty, enraged: false });
+    this.projectiles = [];
+    this.lastBossPattern = null;
+    this.wasTelegraphing = false;
+    this.activePickup = null;
+    this.nextPowerupMs = 5500; // primer power-up aparece pronto para que se note en cada pelea
 
     this.playerLagHp = this.player.maxHp;
     this.rivalLagHp = this.rival.maxHp;
@@ -99,6 +114,10 @@ export class FightScene extends Phaser.Scene {
 
     this.add.text(BAR.pad, BAR.y + 20, PLAYER.name, textStyle(10, COLORS.text, outline)).setDepth(21);
     this.add.text(GAME_WIDTH - BAR.pad, BAR.y + 20, rival.name, textStyle(10, COLORS.text, outline)).setOrigin(1, 0).setDepth(21);
+    this.rivalAiLabel = this.add
+      .text(GAME_WIDTH - BAR.pad, BAR.y + 36, AI_TAG[rival.behavior] ?? 'IA: AGRESIVO', textStyle(8, rival.accent ?? COLORS.orange, outline))
+      .setOrigin(1, 0)
+      .setDepth(21);
     const tag = rival.boss ? 'JEFE' : `PISO ${level + 1}`;
     this.add.text(CX, BAR.y, tag, textStyle(10, rival.accent ?? COLORS.cyan, outline)).setOrigin(0.5).setDepth(21);
     this.add
@@ -109,6 +128,8 @@ export class FightScene extends Phaser.Scene {
     // Puntos y vidas de la partida, bajo la barra del chigüire.
     addScore(this, BAR.pad + BAR.w, BAR.y + 27, this.run.score, { originX: 1, size: 8 });
     addLives(this, BAR.pad, BAR.y + 52, this.run.lives, { size: 20 });
+    this.playerBuffLabel = this.add.text(BAR.pad + 96, BAR.y + 52, '', textStyle(8, COLORS.cyan, outline)).setOrigin(0, 0.5).setDepth(21);
+    this.rivalBuffLabel = this.add.text(GAME_WIDTH - BAR.pad, BAR.y + 52, '', textStyle(8, COLORS.orange, outline)).setOrigin(1, 0.5).setDepth(21);
     if (this.rematch) {
       this.add.text(CX, BAR.y + 22, 'REVANCHA: SIN PUNTOS', textStyle(8, COLORS.dim)).setOrigin(0.5, 0).setDepth(21);
     }
@@ -167,18 +188,23 @@ export class FightScene extends Phaser.Scene {
     if (fighting) this.fightMs += dt;
     const playerIntent = fighting ? this.controls() : {};
     const rivalIntent = fighting ? this.brain(this.rival, this.player, dt) : {};
+    if (fighting) this.showBossSignals(rivalIntent);
 
     this.player.update(dt, playerIntent, this.rival);
     this.rival.update(dt, rivalIntent, this.player);
     this.separate(this.player, this.rival);
 
     if (fighting) {
+      this.spawnProjectileIfReady(this.rival, this.player);
+      this.updateProjectiles(dt);
+      this.updatePowerups(dt);
       this.resolveHit(this.player, this.rival);
       this.resolveHit(this.rival, this.player);
       this.checkEnrage();
       if (this.rival.isKO) this.finish(true);
       else if (this.player.isKO) this.finish(false);
     }
+    this.updateBuffLabels();
 
     this.shadows.forEach((s, i) => {
       const f = i === 0 ? this.player : this.rival;
@@ -235,13 +261,138 @@ export class FightScene extends Phaser.Scene {
     b.x = Phaser.Math.Clamp(b.x + push * dir, ARENA.min, ARENA.max);
   }
 
+  /** Gestiona la aparición, caducidad y recogida de power-ups (jugador o rival). */
+  updatePowerups(dt) {
+    if (!this.activePickup) {
+      this.nextPowerupMs -= dt;
+      if (this.nextPowerupMs <= 0) this.spawnPowerup();
+      return;
+    }
+
+    const p = this.activePickup;
+    p.life -= dt;
+    if (p.life <= 2200) p.container.setAlpha(Math.sin(p.life / 70) > 0 ? 1 : 0.35);
+
+    const box = powerupBox(p.x, p.y);
+    const picker = [this.player, this.rival].find((f) => !f.isKO && rectsOverlap(box, f.getBodyBox()));
+    if (picker) {
+      const res = applyPowerup(picker, p.type.id);
+      if (res) {
+        playSfx(this, 'ui_confirm', { x: p.x });
+        picker.flash();
+        picker.squash(1.16, 0.86);
+        this.floatTag(p.x, p.y - 26, p.type.label, p.type.color);
+      }
+      this.clearPowerup();
+      return;
+    }
+
+    if (p.life <= 0) this.clearPowerup();
+  }
+
+  /** Crea un power-up pixelado flotante en la arena. */
+  spawnPowerup() {
+    const type = pickPowerupType();
+    const x = Phaser.Math.Between(270, 690);
+    const y = FLOOR - 46;
+    const container = this.add.container(x, y).setDepth(11);
+    const outer = this.add.rectangle(0, 0, 34, 34, COLORS.bgDeep, 0.95).setStrokeStyle(2, type.colorHex);
+    const inner = this.add.rectangle(0, 0, 24, 24, type.colorHex, 0.25);
+    const icon = this.add.text(0, 0, type.icon, textStyle(11, type.color)).setOrigin(0.5);
+    const tag = this.add.text(0, -26, type.label, textStyle(7, type.color, { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5);
+    container.add([outer, inner, icon, tag]);
+
+    const tween = this.tweens.add({ targets: container, y: y - 10, duration: 550, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    this.activePickup = { type, x, y, life: PICKUP_LIFETIME_MS, container, tween };
+  }
+
+  clearPowerup() {
+    if (!this.activePickup) return;
+    this.activePickup.tween.stop();
+    this.activePickup.container.destroy();
+    this.activePickup = null;
+    this.nextPowerupMs = nextSpawnDelay();
+  }
+
+  /** Muestra en el HUD los power-ups temporales activos de cada luchador. */
+  updateBuffLabels() {
+    const fmt = (f) =>
+      Object.entries(f.buffs ?? {})
+        .map(([id, ms]) => `${POWERUP_TYPES[id]?.badge ?? id} ${Math.ceil(ms / 1000)}s`)
+        .join(' · ');
+    this.playerBuffLabel?.setText(fmt(this.player));
+    this.rivalBuffLabel?.setText(fmt(this.rival));
+  }
+
+  /** Aviso visual breve cuando el jefe cambia de patrón o telegrafía un engranaje. */
+  showBossSignals(intent) {
+    if (intent.bossPattern && intent.bossPattern !== this.lastBossPattern) {
+      this.lastBossPattern = intent.bossPattern;
+      const label = PATTERN_TAG[intent.bossPattern];
+      if (label) this.floatTag(this.rival.x, this.rival.y - 165, label, COLORS.red);
+    }
+    if (intent.telegraph && !this.wasTelegraphing) {
+      this.floatTag(this.rival.x, this.rival.y - 135, '¡ENGRANAJE!', COLORS.orange);
+      this.rival.flash();
+    }
+    this.wasTelegraphing = Boolean(intent.telegraph);
+  }
+
+  /** Crea un proyectil animado cuando un luchador llega al cuadro de lanzamiento de `special`. */
+  spawnProjectileIfReady(owner, target) {
+    const spawn = owner.consumeProjectileSpawn();
+    if (!spawn) return;
+    const sprite = this.add
+      .sprite(spawn.x, spawn.y, owner.sheet, 0)
+      .setScale(2.3)
+      .setFlipX(spawn.facing < 0)
+      .setDepth(14);
+    sprite.play(`${owner.sheet}_projectile`);
+    this.projectiles.push({
+      owner,
+      target,
+      sprite,
+      x: spawn.x,
+      y: spawn.y,
+      vx: spawn.move.speed * spawn.facing,
+      facing: spawn.facing,
+      move: spawn.move,
+    });
+  }
+
+  /** Mueve los proyectiles activos y resuelve su impacto contra el rival. */
+  updateProjectiles(dt) {
+    const s = dt / 1000;
+    for (let i = this.projectiles.length - 1; i >= 0; i--) {
+      const p = this.projectiles[i];
+      p.x += p.vx * s;
+      p.sprite.setPosition(p.x, p.y);
+      const box = { x: p.x - 22, y: p.y - 22, w: 44, h: 44 };
+      const hit = !p.target.isKO && rectsOverlap(box, p.target.getBodyBox());
+      if (hit) {
+        const result = p.target.receiveHit(p.move, p.facing, p.owner.damageMult);
+        playSfx(this, hitSound(p.move, result), { x: p.x });
+        this.spark(p.x, p.y, result.blocked);
+        p.target.flash();
+        if (result.blocked) this.floatTag(p.x, p.y - 20, 'BLOQUEO', COLORS.cyan);
+        else this.hitstop = result.ko ? 110 : 40;
+        this.cameras.main.shake(result.blocked ? 45 : 85, result.ko ? 0.01 : 0.004);
+      }
+      if (hit || p.x < -50 || p.x > GAME_WIDTH + 50) {
+        p.sprite.destroy();
+        this.projectiles.splice(i, 1);
+      }
+    }
+  }
+
   /** El jefe se enfurece una vez al bajar de la mitad de vida: cambia a su perfil de fase 2. */
   checkEnrage() {
     const phase2 = this.difficulty.phase2;
     if (!phase2 || this.enraged || this.rival.isKO || this.rival.hp / this.rival.maxHp >= BOSS_PHASE_2_AT) return;
     this.enraged = true;
     setMusicTempo(AUDIO.bossEnragedTempo);
-    this.brain = createBrain(TOWER[this.level].behavior, { level: this.level, difficulty: phase2 });
+    this.brain = createBrain(TOWER[this.level].behavior, { level: this.level, difficulty: phase2, enraged: true });
+    this.rivalAiLabel?.setText('JEFE · FASE 2').setColor(COLORS.red);
     this.rival.damageMult = phase2.damageMult;
     this.rival.speedMult = phase2.speedMult;
     this.cameras.main.shake(300, 0.01);

@@ -56,9 +56,11 @@ export class DueloScene extends Phaser.Scene {
 
     this.updateBackdrop = createBackdrop(this, { rainAlpha: 0.06, image: `stage_${stage}`, shade: 0.3 });
     this.cameras.main.fadeIn(250, 0, 0, 0);
-    const floor = this.add.graphics().setDepth(-5);
-    floor.fillStyle(COLORS.cyanHex, 0.07).fillRect(0, FLOOR, GAME_WIDTH, GAME_HEIGHT - FLOOR);
-    floor.lineStyle(2, COLORS.cyanHex, 0.45).lineBetween(0, FLOOR, GAME_WIDTH, FLOOR);
+    if (!this.textures.exists(`stage_${stage}`)) {
+      const floor = this.add.graphics().setDepth(-5);
+      floor.fillStyle(COLORS.cyanHex, 0.07).fillRect(0, FLOOR, GAME_WIDTH, GAME_HEIGHT - FLOOR);
+      floor.lineStyle(2, COLORS.cyanHex, 0.45).lineBetween(0, FLOOR, GAME_WIDTH, FLOOR);
+    }
 
     // Si los dos eligen el mismo personaje, el jugador 2 se ve con otro color.
     const data = [fighterFor(p1), fighterFor(p2, { sameAsOpponent: p1 === p2 })];
@@ -66,6 +68,7 @@ export class DueloScene extends Phaser.Scene {
       new Fighter(this, { data: data[0], x: 260, floorY: FLOOR, facing: 1, scale: SCALE, maxHp: HP }),
       new Fighter(this, { data: data[1], x: 700, floorY: FLOOR, facing: -1, scale: SCALE, maxHp: HP }),
     ];
+    this.lagHp = [HP, HP];
     this.shadows = this.f.map((fighter) => this.add.ellipse(fighter.x, FLOOR, 150, 20, 0x000000, 0.45).setDepth(-1));
 
     playMusic(this, 'combate');
@@ -105,14 +108,16 @@ export class DueloScene extends Phaser.Scene {
   drawHud() {
     const g = this.hud;
     g.clear();
-    const bar = (x, ratio, color, fromRight) => {
-      g.fillStyle(0x070c1f, 0.9).fillRect(x, BAR.y - BAR.h / 2, BAR.w, BAR.h);
+    const bar = (x, ratio, lagRatio, color, fromRight) => {
+      g.fillStyle(0x070c1f, 0.92).fillRect(x, BAR.y - BAR.h / 2, BAR.w, BAR.h);
+      const lagW = BAR.w * Phaser.Math.Clamp(lagRatio, 0, 1);
+      g.fillStyle(0xffdf6b, 0.85).fillRect(fromRight ? x + BAR.w - lagW : x, BAR.y - BAR.h / 2, lagW, BAR.h);
       const w = BAR.w * Phaser.Math.Clamp(ratio, 0, 1);
       g.fillStyle(color, 1).fillRect(fromRight ? x + BAR.w - w : x, BAR.y - BAR.h / 2, w, BAR.h);
       g.lineStyle(2, COLORS.panelBorder, 1).strokeRect(x, BAR.y - BAR.h / 2, BAR.w, BAR.h);
     };
-    bar(BAR.pad, this.f[0].hp / HP, COLORS.cyanHex, false);
-    bar(GAME_WIDTH - BAR.pad - BAR.w, this.f[1].hp / HP, COLORS.orangeHex, true);
+    bar(BAR.pad, this.f[0].hp / HP, this.lagHp[0] / HP, COLORS.cyanHex, false);
+    bar(GAME_WIDTH - BAR.pad - BAR.w, this.f[1].hp / HP, this.lagHp[1] / HP, COLORS.orangeHex, true);
   }
 
   showIntro() {
@@ -139,6 +144,9 @@ export class DueloScene extends Phaser.Scene {
   update(_t, delta) {
     this.updateBackdrop(delta);
     const dt = Math.min(delta, 50);
+    const lagStep = (95 * dt) / 1000;
+    this.lagHp[0] = Math.max(this.f[0].hp, this.lagHp[0] - lagStep);
+    this.lagHp[1] = Math.max(this.f[1].hp, this.lagHp[1] - lagStep);
     if (this.isHost) this.updateHost(dt);
     else this.updateGuest(dt);
 
