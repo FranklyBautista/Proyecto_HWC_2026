@@ -29,6 +29,9 @@ export const AUDIO = {
   maxPan: 0.8, // paneo estéreo máximo (1 = un solo altavoz)
   heavyDamage: 12, // desde este daño, un golpe suena "fuerte"
   muteKey: 'm', // tecla para silenciar
+  musicVolume: 0.22, // volumen de la música (0..1), por debajo de los efectos
+  musicFadeMs: 450, // fundido al apagar la música
+  bossEnragedTempo: 1.15, // el tema del jefe se acelera al enfurecer
 };
 
 /** Estilo base de texto pixel. */

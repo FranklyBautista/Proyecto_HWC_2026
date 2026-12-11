@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { playMusic } from '../music.js';
 import { GAME_WIDTH, GAME_HEIGHT, COLORS, FRAME_SIZE, textStyle } from '../config.js';
 import { SPECIALS } from '../data/specials.js';
 import { addInputLabel } from '../inputIcons.js';
@@ -20,6 +21,7 @@ export class SpecialsScene extends Phaser.Scene {
   }
 
   create() {
+    playMusic(this, 'menu');
     this.updateBackdrop = createBackdrop(this, { rainAlpha: 0.08 });
     this.add.text(GAME_WIDTH / 2, 26, 'MOVIMIENTOS ESPECIALES', textStyle(16, COLORS.orange, { stroke: '#000', strokeThickness: 5 })).setOrigin(0.5);
 

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { stopMusic } from '../music.js';
 import { GAME_WIDTH, GAME_HEIGHT, COLORS, textStyle } from '../config.js';
 import { PLAYER, TOWER } from '../data/fighters.js';
 import { addFighter } from '../fx.js';
@@ -19,6 +20,7 @@ export class VersusScene extends Phaser.Scene {
   }
 
   create({ level = 0 } = {}) {
+    stopMusic(); // silencio antes de pelear: aquí manda el golpe del VS
     const rival = TOWER[level];
     // Escenario propio del piso (si falta la imagen, la cuadrícula de siempre).
     this.updateBackdrop = createBackdrop(this, { rainAlpha: 0.08, image: `stage_${rival.stage}`, shade: 0.35 });

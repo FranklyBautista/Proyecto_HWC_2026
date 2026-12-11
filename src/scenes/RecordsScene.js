@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { playMusic } from '../music.js';
 import { GAME_WIDTH, COLORS, textStyle } from '../config.js';
 import { PLAYER } from '../data/fighters.js';
 import { addFighter } from '../fx.js';
@@ -17,6 +18,7 @@ export class RecordsScene extends Phaser.Scene {
   }
 
   create() {
+    playMusic(this, 'menu');
     this.leaving = false;
     this.updateBackdrop = createBackdrop(this, { rainAlpha: 0.1 });
     this.cameras.main.fadeIn(300, 0, 0, 0);

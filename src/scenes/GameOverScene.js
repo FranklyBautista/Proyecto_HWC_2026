@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { stopMusic } from '../music.js';
 import { GAME_WIDTH, GAME_HEIGHT, COLORS, textStyle } from '../config.js';
 import { PLAYER, TOWER } from '../data/fighters.js';
 import { addFighter } from '../fx.js';
@@ -32,6 +33,7 @@ export class GameOverScene extends Phaser.Scene {
   }
 
   create({ victory = false, score = 0, floor = 0, items = [], lives = 0 } = {}) {
+    stopMusic(); // suena el jingle de final (audio)
     this.leaving = false;
     // La partida terminó: se borra ya, para que cerrar el juego aquí no deje una partida muerta.
     newGame(this.registry);
