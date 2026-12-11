@@ -44,6 +44,7 @@ export class Fighter {
     this.move = null; // golpe en curso
     this.didHit = false; // el golpe en curso ya acertó (solo duele una vez)
     this.currentAnim = null;
+    this.animSeq = 0; // cuántas animaciones se han reproducido (para el duelo en red)
     this.bufAttack = null;
     this.bufAttackT = 0;
     this.bufJumpT = 0;
@@ -219,6 +220,46 @@ export class Fighter {
   /** Reproduce una animación desde el principio. */
   force(name) {
     this.currentAnim = name;
+    this.animSeq += 1; // sube con cada animación nueva: así el invitado la reinicia aunque se repita
     this.sprite.play(`${this.sheet}_${name}`);
+  }
+
+  // --- Duelo en red --------------------------------------------------------
+  // El anfitrión simula con `update` y envía `snapshot()`; el invitado NO simula:
+  // aplica cada estado recibido con `applySnapshot()` y se acerca a él con `stepRemote()`.
+
+  /** Estado mínimo para dibujar a este luchador en otra pantalla. */
+  snapshot() {
+    return {
+      x: Math.round(this.x * 10) / 10,
+      y: Math.round(this.y * 10) / 10,
+      facing: this.facing,
+      hp: Math.round(this.hp),
+      state: this.state,
+      anim: this.currentAnim,
+      seq: this.animSeq,
+    };
+  }
+
+  /** (Invitado) Toma el estado recibido: vida y estado al instante, posición poco a poco. */
+  applySnapshot(s) {
+    this.targetX = s.x;
+    this.targetY = s.y;
+    this.facing = s.facing;
+    this.hp = s.hp;
+    this.state = s.state;
+    if (s.anim && s.seq !== this.animSeq) {
+      this.animSeq = s.seq;
+      this.currentAnim = s.anim;
+      this.sprite.play(`${this.sheet}_${s.anim}`);
+    }
+  }
+
+  /** (Invitado) Acerca la posición dibujada a la última recibida, para que no se vea a saltos. */
+  stepRemote(factor = 0.35) {
+    const near = (cur, target) => (target === undefined || Math.abs(target - cur) < 0.5 ? (target ?? cur) : cur + (target - cur) * factor);
+    this.x = near(this.x, this.targetX);
+    this.y = near(this.y, this.targetY);
+    this.sprite.setPosition(this.x, this.y).setFlipX(this.facing < 0);
   }
 }
