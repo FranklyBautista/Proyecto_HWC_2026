@@ -4,7 +4,8 @@ import { PLAYER, TOWER } from '../data/fighters.js';
 import { addFighter, addFace } from '../fx.js';
 import { onAnyInput, blink } from '../input.js';
 import { createBackdrop } from '../backdrop.js';
-import { getMaxLevel } from '../progress.js';
+import { getMaxLevel, getRun } from '../progress.js';
+import { addLives, addScore } from '../hud.js';
 import { playSfx } from '../audio.js';
 
 const CX = GAME_WIDTH / 2;
@@ -42,6 +43,11 @@ export class TowerScene extends Phaser.Scene {
     this.drawSide(800, rival, rival.boss ? 'JEFE FINAL' : `RIVAL ${level + 1}`, rival.boss ? COLORS.red : COLORS.orange, true);
 
     this.drawClimber(level);
+
+    // Partida en curso: vidas y puntos, bajo "TU".
+    const run = getRun();
+    addLives(this, 160, 76, run.lives, { align: 'center', size: 24 });
+    addScore(this, 160, 106, run.score, { originX: 0.5, size: 8 });
 
     const prompt = this.add
       .text(CX, 497, 'PRESIONA CUALQUIER BOTON PARA PELEAR', textStyle(12, COLORS.text, { stroke: '#000', strokeThickness: 4 }))

@@ -47,9 +47,14 @@ El combate SHALL sonar en estos momentos:
 - **THEN** solo suena el golpe al aire
 
 ### Requirement: Sonidos de los menús
-El inicio, la torre y la pantalla de versus SHALL sonar al confirmar, al mover la
-selección de piso y al volver con `Esc`. Mover la selección hacia un piso cerrado
-o fuera de la torre MUST NOT sonar.
+El inicio, la torre, la pantalla de versus, el final de partida (`GameOver`) y la
+tabla de récords SHALL sonar al confirmar (también al confirmar las iniciales de
+un récord), al mover la selección de piso y al volver con `Esc`. Mover la
+selección hacia un piso cerrado o fuera de la torre MUST NOT sonar.
+
+#### Scenario: Final de partida
+- **WHEN** se abre `GameOver`
+- **THEN** suena el jingle de torre completada si se venció al jefe, o el de GAME OVER si no
 
 #### Scenario: Elegir piso
 - **WHEN** en la torre el jugador pulsa arriba y hay un piso abierto encima
@@ -83,7 +88,12 @@ sonido MUST NOT reproducirse dos veces en menos de 40 ms; la segunda vez se igno
 La tecla `M` SHALL activar y desactivar el sonido en cualquier escena, mostrando
 un aviso breve ("SONIDO: SÍ" / "SONIDO: NO"). La preferencia SHALL guardarse y
 recuperarse al volver a abrir el juego. Pulsar `M` MUST NOT contar como
-"cualquier botón" para avanzar de pantalla.
+"cualquier botón" para avanzar de pantalla. Mientras se escriben las iniciales de
+un récord, `M` MUST escribir la letra y MUST NOT silenciar.
+
+#### Scenario: M en las iniciales
+- **WHEN** el jugador escribe una M en las iniciales de un récord
+- **THEN** la casilla muestra la M y el sonido no cambia
 
 #### Scenario: Silenciar y recargar
 - **WHEN** el jugador pulsa `M` y recarga la página

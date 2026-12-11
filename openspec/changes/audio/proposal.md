@@ -34,7 +34,4 @@ de lo obligatorio.
   mismo canal de volumen y el silencio con `M`.
 - Sonidos de los movimientos especiales: todavía no se usan en el combate. El
   catálogo deja el hueco (`special_*`) para cuando se integren.
-- Sonidos de la escena `GameOver`: esa escena llega con `game-over-y-puntaje`.
-  Esta spec deja listos los sonidos `gameover` y `tower_clear` y la tarea para
-  conectarlos cuando las dos ramas estén en `dev`.
 - Control de volumen en pantalla (más allá de silenciar).

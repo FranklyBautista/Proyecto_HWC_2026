@@ -142,11 +142,27 @@ function showMuteToast(game, muted) {
 /** ¿Esta tecla (KeyboardEvent.key) es la de silenciar? */
 export const isMuteKey = (key) => key?.toLowerCase() === AUDIO.muteKey;
 
+let muteHolds = 0;
+
+/**
+ * Desactiva la tecla de silenciar mientras se escribe texto (p. ej. iniciales de un récord),
+ * para que escribir una M no silencie el juego. Devuelve la función que la reactiva.
+ */
+export function holdMuteKey() {
+  muteHolds++;
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    muteHolds--;
+  };
+}
+
 /** Activa `M` para silenciar en cualquier escena y recupera la preferencia guardada. */
 export function installMute(game) {
   game.sound.mute = readMuted();
   window.addEventListener('keydown', (e) => {
-    if (e.repeat || !isMuteKey(e.key)) return;
+    if (e.repeat || muteHolds > 0 || !isMuteKey(e.key)) return;
     const muted = !game.sound.mute;
     game.sound.mute = muted;
     saveMuted(muted);

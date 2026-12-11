@@ -37,4 +37,6 @@
 
 ## 6. Después (cuando `game-over-y-puntaje` esté en `dev`)
 
-- [ ] 6.1 `GameOver`: sonar `gameover` o `tower_clear` según el final
+- [x] 6.1 `GameOver`: sonar `gameover` o `tower_clear` según el final
+- [x] 6.2 Sonidos de menú en `GameOver`, `Records`, la tecla `R` del inicio y al confirmar las iniciales
+- [x] 6.3 `holdMuteKey()`: la `M` no silencia mientras se escriben las iniciales de un récord

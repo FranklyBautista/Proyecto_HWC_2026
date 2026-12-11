@@ -4,7 +4,9 @@ import { PLAYER, TOWER } from '../data/fighters.js';
 import { addFighter } from '../fx.js';
 import { onAnyInput, blink } from '../input.js';
 import { createBackdrop } from '../backdrop.js';
-import { getMaxLevel, resetProgress } from '../progress.js';
+import { getMaxLevel, getRun, newGame } from '../progress.js';
+import { formatScore } from '../hud.js';
+import { getBestScore } from '../records.js';
 import { playSfx } from '../audio.js';
 
 const CX = GAME_WIDTH / 2;
@@ -66,15 +68,28 @@ export class TitleScene extends Phaser.Scene {
 
     // Con avance guardado: se puede continuar o empezar de cero con N.
     const saved = getMaxLevel();
-    const ignore = ['Escape'];
-    if (saved > 0) {
+    const run = getRun();
+    const ignore = ['Escape', 'r', 'R'];
+
+    // Mejor puntaje guardado; R abre la tabla de récords.
+    const best = getBestScore();
+    this.add
+      .text(CX, 248, best > 0 ? `RECORD ${formatScore(best)} · R: VER RECORDS` : 'R: VER RECORDS', textStyle(10, COLORS.orange, { stroke: '#000', strokeThickness: 4 }))
+      .setOrigin(0.5);
+    this.input.keyboard.on('keydown-R', () => {
+      if (this.starting) return;
+      this.starting = true;
+      playSfx(this, 'ui_confirm');
+      this.cameras.main.fadeOut(300, 0, 0, 0);
+      this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Records'));
+    });
+    if (saved > 0 || run.score > 0) {
       this.add
-        .text(CX, 432, `AVANCE: NIVEL ${saved + 1} DE ${TOWER.length} · N: NUEVA PARTIDA`, textStyle(8, COLORS.cyan, { stroke: '#04101f', strokeThickness: 3 }))
+        .text(CX, 432, `AVANCE: NIVEL ${saved + 1} DE ${TOWER.length} · ${formatScore(run.score)} PTS · N: NUEVA PARTIDA`, textStyle(8, COLORS.cyan, { stroke: '#04101f', strokeThickness: 3 }))
         .setOrigin(0.5);
       ignore.push('n', 'N');
       this.input.keyboard.on('keydown-N', () => {
-        resetProgress();
-        this.registry.set('towerLevel', 0);
+        newGame(this.registry);
         this.start(prompt);
       });
     }
