@@ -1,10 +1,11 @@
 import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT, COLORS, textStyle } from '../config.js';
 import { PLAYER, TOWER } from '../data/fighters.js';
-import { PLAYER_HP, rivalHp } from '../data/moves.js';
+import { PLAYER_HP } from '../data/moves.js';
 import { Fighter, ARENA } from '../entities/Fighter.js';
 import { createPlayerControls } from '../systems/controls.js';
-import { createAggressiveBrain } from '../ai/aggressive.js';
+import { createBrain } from '../ai/index.js';
+import { getDifficulty } from '../systems/difficulty.js';
 import { rectsOverlap, BODY_HALF_W } from '../systems/combat.js';
 import { onAnyInput, blink } from '../input.js';
 import { createBackdrop } from '../backdrop.js';
@@ -41,12 +42,12 @@ export class FightScene extends Phaser.Scene {
       floorY: FLOOR,
       facing: -1,
       scale: rivalData.boss ? 3.6 : SCALE,
-      maxHp: rivalHp(level),
+      maxHp: getDifficulty(level).rivalHp,
     });
     this.shadows = [this.player, this.rival].map((f) => this.add.ellipse(f.x, FLOOR, 150, 20, 0x000000, 0.45).setDepth(-1));
 
     this.controls = createPlayerControls(this);
-    this.brain = createAggressiveBrain({ level });
+    this.brain = createBrain(rivalData.behavior, { level });
 
     this.hud = this.add.graphics().setDepth(20);
     this.drawHudLabels(rivalData, level);

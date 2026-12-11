@@ -27,9 +27,8 @@ export const AI_MOVES = [
   { id: 'kick_heavy', weight: 1 },
 ];
 
-/** Vida del chigüire y del rival (el rival gana vida en los pisos altos). */
+/** Vida del chigüire. La del rival sale de `getDifficulty` (src/systems/difficulty.js). */
 export const PLAYER_HP = 100;
-export const rivalHp = (level) => 70 + level * 25;
 
 /** Qué parte del daño pasa cuando el golpe se bloquea. */
 export const BLOCK_FACTOR = 0.2;
