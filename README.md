@@ -36,7 +36,7 @@ Es el giro del reto: dos personas pelean 1 contra 1, cada una en su laptop y con
 5. Cada una elige su personaje con las flechas `←` `→` y confirma con `Enter` o `A`. Cuando las dos están listas empieza el combate.
 6. Al terminar se muestran el ganador y el puntaje de cada una (10 por golpe + el daño causado + 100 si gana). `R` pide la revancha y `Esc` sale de la sala.
 
-La anfitriona (jugador 1) simula todo el combate y la invitada (jugador 2) envía sus controles y dibuja lo que recibe, así que no se desincronizan. Solo funciona con `npm run dev` (usa el canal de Vite, sin dependencias nuevas). Si algo falla: comprueba que las dos usan la misma dirección y que el cortafuegos permite el puerto 5173 (en Fedora: `sudo firewall-cmd --add-port=5173/tcp`, que se borra al reiniciar el cortafuegos).
+La anfitriona (jugador 1) simula todo el combate y la invitada (jugador 2) envía sus controles y dibuja lo que recibe, así que no se desincronizan. Solo funciona con `npm run dev` (usa el canal de Vite, sin dependencias nuevas). Si algo falla: comprueba que las dos usan la misma dirección y que el cortafuegos de la laptop anfitriona permite el puerto 5173 (Fedora Workstation ya permite los puertos altos; si no, `sudo firewall-cmd --add-port=5173/tcp`). La otra laptop solo necesita un navegador: no hace falta instalar nada en ella.
 
 ## Estado
 
