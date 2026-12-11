@@ -6,6 +6,9 @@ import { onAnyInput, blink } from '../input.js';
 import { createBackdrop } from '../backdrop.js';
 import { newGame } from '../progress.js';
 import { addScore } from '../hud.js';
+import { getRecords, addRecord, getLastName, setLastName } from '../records.js';
+import { qualifies } from '../systems/records.js';
+import { addRecordsTable, addNameEntry } from '../recordsTable.js';
 
 const CX = GAME_WIDTH / 2;
 const FLOOR = 430;
@@ -17,7 +20,8 @@ const FLOOR = 430;
  *   - score: puntaje final (ya incluye el bonus de `items`).
  *   - floor: piso donde terminó (0 a 3).
  *   - items: bonus del final, p. ej. `[{ label: 'VIDAS RESTANTES', points: 2000 }]`.
- * Aquí es donde la spec `records` guardará el puntaje.
+ * Si el puntaje entra en el top 5, pide las iniciales y lo guarda (ver src/records.js);
+ * después muestra la tabla con el récord nuevo resaltado.
  *
  * Cualquier botón empieza una partida nueva en la torre; Esc, en el inicio.
  */
@@ -38,11 +42,12 @@ export class GameOverScene extends Phaser.Scene {
     const rival = TOWER[Phaser.Math.Clamp(floor, 0, TOWER.length - 1)];
     const floorLine = this.add.graphics();
     floorLine.lineStyle(2, victory ? COLORS.cyanHex : COLORS.redHex, 0.5).lineBetween(0, FLOOR, GAME_WIDTH, FLOOR);
-    this.add.ellipse(190, FLOOR, 160, 22, 0x000000, 0.45);
-    this.add.ellipse(740, FLOOR, 180, 22, 0x000000, 0.45);
-    // El ganador celebra; el perdedor queda en K.O.
-    addFighter(this, 190, FLOOR, PLAYER, { scale: 3.2, anim: victory ? 'victory' : 'ko' });
-    addFighter(this, 740, FLOOR, rival, { scale: 3.2, flip: true, anim: victory ? 'ko' : 'victory' });
+    this.add.ellipse(130, FLOOR, 140, 20, 0x000000, 0.45);
+    const rivalX = victory ? 800 : 830; // en K.O. el sprite es más ancho
+    this.add.ellipse(rivalX, FLOOR, 150, 20, 0x000000, 0.45);
+    // El ganador celebra; el perdedor queda en K.O. (a los lados, para dejar sitio a la tabla).
+    addFighter(this, 130, FLOOR, PLAYER, { scale: 2.6, anim: victory ? 'victory' : 'ko' });
+    addFighter(this, rivalX, FLOOR, rival, { scale: 2.6, flip: true, anim: victory ? 'ko' : 'victory' });
 
     const title = this.add
       .text(CX, 90, victory ? '¡TORRE COMPLETADA!' : 'GAME OVER', textStyle(victory ? 36 : 56, victory ? COLORS.orange : COLORS.red, {
@@ -60,23 +65,44 @@ export class GameOverScene extends Phaser.Scene {
 
     const outline = { stroke: '#000', strokeThickness: 4 };
     items.forEach((item, i) => {
-      const y = 200 + i * 20;
+      const y = 190 + i * 20;
       this.add.text(CX - 140, y, item.label, textStyle(10, COLORS.text, outline)).setOrigin(0, 0.5);
       this.add.text(CX + 140, y, `+${item.points}`, textStyle(10, COLORS.cyan, outline)).setOrigin(1, 0.5);
     });
-    this.add.text(CX, 245, 'PUNTAJE FINAL', textStyle(10, COLORS.dim)).setOrigin(0.5);
-    const total = addScore(this, CX, 275, score, { originX: 0.5, size: 20, depth: 1 });
+    this.add.text(CX, 222, 'PUNTAJE FINAL', textStyle(10, COLORS.dim)).setOrigin(0.5);
+    const total = addScore(this, CX, 250, score, { originX: 0.5, size: 20, depth: 1 });
     this.tweens.add({ targets: total, scale: 1.08, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
 
+    // Récords: si el puntaje entra, primero las iniciales; luego la tabla.
+    const records = getRecords();
+    if (qualifies(records, score)) {
+      this.time.delayedCall(900, () =>
+        addNameEntry(this, CX, 360, getLastName(), (name) => {
+          setLastName(name);
+          const { list, rank } = addRecord({ name, score, floor, victory });
+          this.showTable(list, rank);
+        }),
+      );
+    } else {
+      this.time.delayedCall(600, () => this.showTable(records, -1));
+    }
+  }
+
+  /** Tabla de récords y, ya sin nada que escribir, "cualquier botón para reiniciar". */
+  showTable(list, highlight) {
+    const table = addRecordsTable(this, CX, 300, list, { highlight }).setAlpha(0);
+    this.tweens.add({ targets: table, alpha: 1, duration: 300 });
+
+    const outline = { stroke: '#000', strokeThickness: 4 };
     const prompt = this.add
       .text(CX, 497, 'PRESIONA CUALQUIER BOTON PARA REINICIAR', textStyle(12, COLORS.text, outline))
       .setOrigin(0.5)
       .setAlpha(0);
     this.add.text(CX, 524, 'ESC: VOLVER AL INICIO', textStyle(8, COLORS.dim)).setOrigin(0.5);
-    this.time.delayedCall(1500, () => blink(this, prompt.setAlpha(1)));
+    this.time.delayedCall(700, () => blink(this, prompt.setAlpha(1)));
 
     this.input.keyboard.once('keydown-ESC', () => this.go('Title'));
-    onAnyInput(this, () => this.go('Tower'), { delay: 1500 });
+    onAnyInput(this, () => this.go('Tower'), { delay: 700 });
   }
 
   go(key) {

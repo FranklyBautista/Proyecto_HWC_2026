@@ -37,7 +37,8 @@ Atajos de desarrollo: `?scene=Tower&level=2` abre la torre con 2 rivales vencido
 - [x] Dificultad progresiva: curva por piso, estilo de cada rival, jefe que se enfurece y ayuda al perder (ver abajo)
 - [x] 2 movimientos especiales por personaje, con su arte y galería (`?scene=Specials`); falta usarlos en el combate
 - [x] Partida con 3 vidas y puntaje por combate; GAME OVER o torre completada, y reinicio (ver abajo)
-- [ ] Siguiente: récords, audio, jefe con patrones
+- [x] Récords: top 5 con iniciales, guardado al cerrar el juego; `R` en el inicio abre la tabla
+- [ ] Siguiente: audio, jefe con patrones
 
 ## Estructura
 
@@ -51,8 +52,11 @@ src/
   backdrop.js        fondo de cuadrícula con lluvia de código
   progress.js        avance y partida (puntos y vidas) guardados en el navegador
   hud.js             puntos y vidas en pantalla
-  scenes/            Boot · Title · Tower · Versus · Fight · GameOver · Specials (galería)
+  records.js         tabla de récords guardada en el navegador
+  recordsTable.js    tabla de récords y editor de iniciales
+  scenes/            Boot · Title · Tower · Versus · Fight · GameOver · Records · Specials (galería)
   systems/score.js   puntaje de cada combate y vidas de la partida
+  systems/records.js reglas del top 5 (entrar, ordenar, validar)
   entities/Fighter.js  luchador (máquina de estados) para el jugador y los rivales
   systems/           combat.js (golpes y daño, con pruebas) · controls.js (teclado)
   systems/difficulty.js  TODA la dificultad: getDifficulty(level)
@@ -80,7 +84,9 @@ Cada partida empieza con **3 vidas** y 0 puntos. Perder un combate (o abandonarl
 | Rapidez | al ganar | 20 por segundo por debajo de 60 |
 | Perfecto | al ganar sin recibir daño | 2000 |
 
-Repetir un piso ya vencido (revancha) no suma puntos. Las reglas están en `src/systems/score.js`; `GameOverScene` recibe el puntaje final (`{ victory, score, floor }`) y es donde se guardarán los récords.
+Repetir un piso ya vencido (revancha) no suma puntos. Las reglas están en `src/systems/score.js`.
+
+**Récords:** si el puntaje final entra en el top 5, la pantalla final pide 3 iniciales (se escriben o se eligen con las flechas; Enter confirma) y muestra la tabla con el récord nuevo resaltado. La tabla se guarda en el navegador, así que sigue ahí al cerrar y volver a abrir el juego. En el inicio se ve el mejor puntaje y `R` abre la tabla.
 
 ## Dificultad progresiva
 
