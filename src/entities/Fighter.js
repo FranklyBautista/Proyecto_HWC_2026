@@ -1,0 +1,224 @@
+import { addFighter } from '../fx.js';
+import { MOVES, BLOCK_FACTOR } from '../data/moves.js';
+import { bodyBox, attackBox, calcDamage, applyDamage } from '../systems/combat.js';
+
+const WALK_SPEED = 230; // px/s
+const GRAVITY = 2700; // px/s²
+const JUMP_SPEED = 980; // px/s hacia arriba
+const BUFFER_MS = 160; // un botón pulsado un poco antes de poder actuar no se pierde
+/** Límites de la arena (px). Con margen, para que un luchador caído en KO no se corte en el borde. */
+export const ARENA = { min: 120, max: 840 };
+
+/**
+ * Un luchador (el chigüire o un rival).
+ *
+ * Es una máquina de estados: solo está en UN estado a la vez.
+ *   idle · walk · crouch · block   -> "libre": puede recibir órdenes
+ *   jump                           -> en el aire
+ *   attack -> recover              -> golpeando y recuperándose
+ *   hit                            -> aturdido por un golpe
+ *   ko · victory                   -> fin del combate
+ *
+ * No sabe quién lo controla: cada frame recibe una "intención"
+ *   { left, right, jump, crouch, block, attack }
+ * que viene del teclado (jugador) o de la IA (rival).
+ */
+export class Fighter {
+  constructor(scene, { data, x, floorY, facing, scale, maxHp }) {
+    this.scene = scene;
+    this.data = data;
+    this.sheet = data.sprite;
+    this.meta = scene.cache.json.get(`${data.sprite}_meta`);
+    this.x = x;
+    this.y = floorY;
+    this.floorY = floorY;
+    this.facing = facing;
+    this.scale = scale;
+    this.maxHp = maxHp;
+    this.hp = maxHp;
+
+    this.state = 'idle';
+    this.vy = 0; // velocidad vertical
+    this.kvx = 0; // empujón horizontal por golpes
+    this.timer = 0; // ms que quedan de aturdimiento o recuperación
+    this.move = null; // golpe en curso
+    this.didHit = false; // el golpe en curso ya acertó (solo duele una vez)
+    this.currentAnim = null;
+    this.bufAttack = null;
+    this.bufAttackT = 0;
+    this.bufJumpT = 0;
+
+    this.sprite = addFighter(scene, x, floorY, data, { scale, flip: facing < 0 });
+    this.currentAnim = 'idle';
+  }
+
+  get isKO() {
+    return this.state === 'ko';
+  }
+
+  /** ¿Puede recibir órdenes ahora? */
+  get free() {
+    return this.state === 'idle' || this.state === 'walk' || this.state === 'crouch' || this.state === 'block';
+  }
+
+  /** Avanza al luchador `dt` milisegundos. `foe` es el rival (para mirar hacia él). */
+  update(dt, intent, foe) {
+    const s = dt / 1000;
+    this.timer = Math.max(0, this.timer - dt);
+    this.readBuffers(dt, intent);
+
+    if (this.state !== 'ko' && this.state !== 'victory') {
+      // Siempre mira al rival, salvo mientras está aturdido.
+      if (this.free || this.state === 'recover' || this.state === 'jump') {
+        this.facing = foe.x >= this.x ? 1 : -1;
+      }
+      if (this.state === 'attack' && !this.sprite.anims.isPlaying) {
+        this.state = 'recover';
+        this.timer = this.move.recovery;
+      }
+      if ((this.state === 'recover' || this.state === 'hit') && this.timer <= 0) this.state = 'idle';
+
+      if (this.free) this.control(intent, s);
+      else if (this.state === 'jump') this.x += this.dir(intent) * WALK_SPEED * 0.8 * s;
+    }
+
+    this.physics(s);
+    this.sprite.setPosition(this.x, this.y).setFlipX(this.facing < 0);
+  }
+
+  // --- Órdenes -------------------------------------------------------------
+
+  dir(intent) {
+    return (intent.right ? 1 : 0) - (intent.left ? 1 : 0);
+  }
+
+  /** Guarda un ataque o salto pulsado hace un instante, por si todavía no se puede actuar. */
+  readBuffers(dt, intent) {
+    this.bufAttackT = Math.max(0, this.bufAttackT - dt);
+    this.bufJumpT = Math.max(0, this.bufJumpT - dt);
+    if (intent.attack) {
+      this.bufAttack = intent.attack;
+      this.bufAttackT = BUFFER_MS;
+    }
+    if (intent.jump) this.bufJumpT = BUFFER_MS;
+  }
+
+  control(intent, s) {
+    const dir = this.dir(intent);
+    if (this.bufAttackT > 0 && this.bufAttack) return this.startAttack(this.bufAttack);
+    if (this.bufJumpT > 0) return this.startJump();
+    if (intent.block) return this.setGround('block', 'block');
+    if (intent.crouch) return this.setGround('crouch', 'crouch');
+    if (dir !== 0) {
+      this.x += dir * WALK_SPEED * s;
+      return this.setGround('walk', 'walk');
+    }
+    return this.setGround('idle', 'idle');
+  }
+
+  setGround(state, anim) {
+    this.state = state;
+    this.loop(anim);
+  }
+
+  startJump() {
+    this.bufJumpT = 0;
+    this.state = 'jump';
+    this.vy = -JUMP_SPEED;
+    this.force('jump');
+  }
+
+  startAttack(id) {
+    this.bufAttack = null;
+    this.bufAttackT = 0;
+    this.state = 'attack';
+    this.move = MOVES[id];
+    this.didHit = false;
+    this.force(this.move.anim);
+  }
+
+  // --- Golpes --------------------------------------------------------------
+
+  /** Caja del golpe, solo durante el cuadro activo de la animación y si aún no acertó. */
+  getAttackBox() {
+    if (this.state !== 'attack' || this.didHit) return null;
+    const info = this.meta.animations[this.move.anim];
+    const frame = (this.sprite.anims.currentFrame?.index ?? 1) - 1; // 0 = primer cuadro
+    if (frame !== info.activeFrame) return null;
+    return attackBox(this.x, this.y, this.facing, info.hitPoint, this.meta.origin, this.move.hitSize, this.scale);
+  }
+
+  /** Caja del cuerpo: donde puede recibir golpes. */
+  getBodyBox() {
+    return bodyBox(this.x, this.y, this.scale, this.state === 'crouch');
+  }
+
+  /**
+   * Recibe un golpe. `dir` es hacia dónde lo empuja (la dirección en que mira quien golpea).
+   * Devuelve { damage, blocked, ko }.
+   */
+  receiveHit(move, dir) {
+    const blocked = this.state === 'block';
+    const damage = calcDamage(move.damage, blocked, BLOCK_FACTOR);
+    this.hp = applyDamage(this.hp, damage);
+    this.kvx = dir * move.knockback * (blocked ? 0.4 : 1);
+    this.bufAttack = null;
+    this.bufAttackT = 0;
+
+    if (this.hp <= 0) {
+      this.state = 'ko';
+      this.force('ko');
+      return { damage, blocked, ko: true };
+    }
+    if (!blocked) {
+      this.state = 'hit';
+      this.timer = move.hitstun;
+      this.force('hit');
+    }
+    return { damage, blocked, ko: false };
+  }
+
+  /** Destello blanco breve al recibir un golpe. */
+  flash() {
+    this.sprite.setTintFill(0xffffff);
+    this.scene.time.delayedCall(70, () => this.sprite.clearTint());
+  }
+
+  win() {
+    if (this.isKO) return;
+    this.state = 'victory';
+    this.force('victory');
+  }
+
+  // --- Física y animación --------------------------------------------------
+
+  physics(s) {
+    this.x += this.kvx * s;
+    this.kvx *= Math.exp(-s * 8); // el empujón se apaga solo
+    if (this.y < this.floorY || this.vy < 0) {
+      this.vy += GRAVITY * s;
+      this.y += this.vy * s;
+      if (this.y >= this.floorY) {
+        this.y = this.floorY;
+        this.vy = 0;
+        if (this.state === 'jump') {
+          this.state = 'idle';
+          this.currentAnim = null;
+        }
+      }
+    }
+    this.x = Math.min(Math.max(this.x, ARENA.min), ARENA.max);
+  }
+
+  /** Animación en bucle: solo se reinicia si cambia. */
+  loop(name) {
+    if (this.currentAnim === name) return;
+    this.force(name);
+  }
+
+  /** Reproduce una animación desde el principio. */
+  force(name) {
+    this.currentAnim = name;
+    this.sprite.play(`${this.sheet}_${name}`);
+  }
+}
