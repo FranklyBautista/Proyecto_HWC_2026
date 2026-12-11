@@ -4,6 +4,7 @@ import { PLAYER, TOWER } from '../data/fighters.js';
 import { addFighter } from '../fx.js';
 import { onAnyInput, blink } from '../input.js';
 import { createBackdrop } from '../backdrop.js';
+import { getMaxLevel, resetProgress } from '../progress.js';
 
 const CX = GAME_WIDTH / 2;
 const FLOOR = 470;
@@ -14,8 +15,10 @@ export class TitleScene extends Phaser.Scene {
   }
 
   create() {
-    this.updateBackdrop = createBackdrop(this);
+    // Con `fondo_menu.png` en assets/menu/ se ve el arte; sin él, la cuadrícula de siempre.
+    this.updateBackdrop = createBackdrop(this, { image: 'menu_bg', shade: 0.2 });
     this.cameras.main.fadeIn(400, 0, 0, 0);
+    this.starting = false;
 
     // Suelo con brillo, como un escenario de pelea.
     const floor = this.add.graphics();
@@ -60,10 +63,27 @@ export class TitleScene extends Phaser.Scene {
       .text(CX, GAME_HEIGHT - 22, '4 RIVALES · 1 TORRE · 1 CHIGÜIRE', textStyle(8, COLORS.dim))
       .setOrigin(0.5);
 
-    onAnyInput(this, () => this.start(prompt), { delay: 700 });
+    // Con avance guardado: se puede continuar o empezar de cero con N.
+    const saved = getMaxLevel();
+    const ignore = ['Escape'];
+    if (saved > 0) {
+      this.add
+        .text(CX, 432, `AVANCE: NIVEL ${saved + 1} DE ${TOWER.length} · N: NUEVA PARTIDA`, textStyle(8, COLORS.cyan, { stroke: '#04101f', strokeThickness: 3 }))
+        .setOrigin(0.5);
+      ignore.push('n', 'N');
+      this.input.keyboard.on('keydown-N', () => {
+        resetProgress();
+        this.registry.set('towerLevel', 0);
+        this.start(prompt);
+      });
+    }
+
+    onAnyInput(this, () => this.start(prompt), { delay: 700, ignore });
   }
 
   start(prompt) {
+    if (this.starting) return;
+    this.starting = true;
     this.tweens.killTweensOf(prompt);
     prompt.setAlpha(1).setColor(COLORS.orange);
     this.cameras.main.flash(150, 255, 255, 255);

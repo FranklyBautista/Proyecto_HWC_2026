@@ -10,7 +10,7 @@ const profiles = Array.from({ length: FLOORS }, (_, f) => getDifficulty(f, { flo
 const boss = profiles[FLOORS - 1];
 const columns = [...profiles.map((p) => (p.boss ? 'Jefe' : `Piso ${p.floor + 1} (${p.style})`)), 'Jefe enfurecido'];
 
-const rows = {};
+const rows = { rivalHp: Object.fromEntries(columns.map((c, i) => [c, (profiles[i] ?? boss.phase2).rivalHp])) };
 for (const key of Object.keys(PARAMS)) {
   rows[key] = Object.fromEntries(columns.map((c, i) => [c, (profiles[i] ?? boss.phase2)[key]]));
 }

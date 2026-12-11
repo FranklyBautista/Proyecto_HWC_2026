@@ -3,11 +3,10 @@
 ## Estructura nueva
 
 ```
-src/systems/difficulty.js   perfil de dificultad de cada piso (lógica pura)
-src/systems/aiBrain.js      cerebro del rival: observación -> órdenes (lógica pura)
-tests/difficulty.test.js    la curva sube, el jefe es el más difícil, topes
-tests/aiBrain.test.js       reacción, bloqueo, castigo, antiaéreo, fase 2
-scripts/tabla-dificultad.js `npm run dificultad`: tabla de la torre
+src/systems/difficulty.js       getDifficulty(level, { style, retries }): perfil de cada piso
+src/systems/difficulty.test.js  la curva sube, el jefe es el más difícil, topes
+scripts/tabla-dificultad.js     `npm run dificultad`: tabla de la torre
+src/scenes/FightScene.js        aplica el perfil, la fase 2 del jefe y los reintentos
 ```
 
 ## Algoritmo de dificultad
@@ -33,52 +32,31 @@ Para el piso `f` de una torre de `N` pisos (el último es el jefe):
 Todos los números están en constantes arriba de `difficulty.js`; ajustar la
 sensación es cambiar números y mirar `npm run dificultad`.
 
-## Cómo "piensa" la IA
+## Integración con el combate (`ia-rivales`)
 
-- **Ve tarde:** guarda lo que hace el jugador y lo "ve" con `reactionMs` de
-  retraso. Es lo que más diferencia un piso de otro.
-- **Al ver que empieza un golpe** en rango: bloquea con `blockChance` mientras lo
-  siga viendo. Si el golpe no llega (está lejos): castiga con `punishChance`.
-- **Al ver un salto** cerca: golpe fuerte con `antiAirChance`.
-- **Neutral**, cada `thinkEveryMs`: con `mistakeChance` hace algo al azar; si
-  está en rango y pasó `attackCooldownMs`, ataca con `aggression` (puñetazo de
-  cerca, patada más lejos, fuerte según `heavyRatio`); si no, se acerca o se
-  aleja para quedar en `preferredDistance`.
-- Mientras recibe un golpe, ataca o está en KO, o si el jugador cayó: no hace nada.
+Se mantiene la firma de `ia-rivales`: `getDifficulty(level)` devuelve `rivalHp`,
+`attackCooldown`, `reactionMs`, `blockChance` y `aggression`, que leen los
+cerebros de `src/ai/`. Ahora esos números salen de este algoritmo.
 
-## Contrato con el combate (`combate-basico`)
+- `FightScene` llama `getDifficulty(level, { floors, style: rival.behavior, retries })`
+  y pasa el perfil a `createBrain(behavior, { level, difficulty })`.
+- `behavior` de `fighters.js` se traduce a estilo: `aggressive` -> agresivo,
+  `defensive` -> defensivo, `mixed` -> mixto (sin modificador).
+- **Fase 2 del jefe:** al bajar del 50 % de vida, `FightScene` crea un cerebro nuevo
+  con `difficulty.phase2` y muestra "¡ENFURECIDO!".
+- **Reintentos:** el `registry` guarda `retries[piso]`; perder suma 1 y ganar lo reinicia.
+- `rivalHp = 100 × hpMult`; `attackCooldown` tiene un mínimo de 500 ms y
+  `reactionMs`, de 120 ms (límites de `ia-rivales`).
 
-La IA no conoce a Phaser ni a `Fighter`. `FightScene` le pasa una observación y
-aplica las órdenes al rival, igual que hace con el teclado del jugador:
-
-```js
-import { getDifficulty } from '../systems/difficulty.js';
-import { AiBrain } from '../systems/aiBrain.js';
-
-// create()
-const retries = this.registry.get('retries')?.[level] ?? 0;
-const profile = getDifficulty(level, { floors: TOWER.length, style: rival.style, retries });
-rival.maxHp = BASE_HP * profile.hpMult;          // y damageMult / speedMult
-this.brain = new AiBrain(profile, { ranges });   // ranges: alcances de moves.js
-
-// update(time)
-const cmd = this.brain.update({
-  self: { x: rival.x, hp: rival.hp, maxHp: rival.maxHp, state: rival.state, onGround: rival.onGround },
-  foe:  { x: player.x, hp: player.hp, maxHp: player.maxHp, state: player.state, onGround: player.onGround },
-}, time);
-rival.applyCommands(cmd); // { move: -1|0|1, jump, crouch, block, attack: null|'punch_light'|... }
-```
-
-- `src/systems/controls.js` debería devolver la misma forma de órdenes.
-- Los estados esperados son los de la máquina de `Fighter`: `idle`, `walk`,
-  `crouch`, `jump`, `block`, `attack`, `hit`, `ko`.
-- `brain.phase === 2` indica que el jefe se enfureció (para mostrar un aviso).
-- Al perder, sumar 1 a los reintentos de ese piso; al ganar, reiniciarlos.
+El perfil trae más parámetros (`punishChance`, `antiAirChance`, `mistakeChance`,
+`heavyRatio`, `preferredDistance`, `damageMult`, `speedMult`) y el ajuste en vivo
+(`adaptProfile`), que los cerebros todavía no usan. Quedan como tareas.
 
 ## Decisiones
 
-- **Lógica pura y aleatoriedad inyectable** (`rng`): las pruebas son exactas y
-  repetibles, sin abrir el juego.
+- **Lógica pura**: las pruebas son exactas y repetibles, sin abrir el juego.
+- **Un solo cerebro**: la IA de `ia-rivales` (`src/ai/`) ya estaba conectada al
+  combate; el cerebro propio de esta spec se descartó al unificar.
 - **`node --test` en vez de vitest:** no agrega dependencias (regla de `AGENTS.md`).
 - **Distancias provisionales** (`DEFAULT_RANGES`, en px entre los pies): se
   reemplazan por los alcances de `moves.js` cuando exista.

@@ -19,15 +19,15 @@ como jefe.
 - Misericordia: cada derrota en el mismo piso lo hace un poco más fácil (tope
   de 3 derrotas), para que la demo nunca se atasque.
 - Ajuste en vivo acotado a ±10 % según quién va ganando el combate.
-- Nuevo `src/systems/aiBrain.js`: el "cerebro" del rival. Lee el combate y
-  devuelve órdenes con la misma forma que el teclado del jugador.
+- Se aplica en el combate a través de `getDifficulty(level)`, la función que ya
+  leen los cerebros de `ia-rivales`, más la fase 2 del jefe y los reintentos.
 - Pruebas con el ejecutor de Node (`npm test`, sin dependencias nuevas) y la
   tabla `npm run dificultad` para ajustar números.
 
 ## Out of scope
 
-- Conectar el cerebro a `Fighter` y a `FightScene` (depende de `combate-basico`;
-  queda descrito en `design.md` para quien lo implemente).
+- Que los cerebros usen castigo, antiaéreo, errores, daño, velocidad y el ajuste
+  en vivo (el perfil ya los trae).
 - Combos y especial, patrones de ataque propios del jefe y power-ups (specs
   `combos-y-especial` y `jefe-y-powerups`).
 - Mostrar la dificultad en la torre.

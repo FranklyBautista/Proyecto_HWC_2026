@@ -18,16 +18,19 @@ src/
 - **Máquina de estados por luchador:** `idle`, `walk`, `crouch`, `jump`,
   `block`, `attack`, `hit`, `ko`. Solo un estado a la vez. Esto es lo que hará
   después que el jugador y la IA compartan el mismo `Fighter`.
-- **Un "cerebro" por luchador:** el jugador lo manda el teclado; el rival, la IA
-  (por ahora, ninguno). `Fighter` solo recibe órdenes (`mover`, `atacar`...).
+- **Un "cerebro" por luchador:** el jugador lo manda el teclado; el rival, la IA. `Fighter` solo recibe órdenes (`mover`, `atacar`...).
 - **Golpes en una tabla (`moves.js`):** daño, qué cuadros de la animación están
   activos (donde duele), alcance y tiempo de recuperación. Ajustar la sensación
   es editar números, no código.
-- **Hitbox solo en los cuadros activos** del golpe, delante del luchador y
-  según hacia dónde mira.
-- **Lógica pura en `combat.js`** (alcance y daño), sin Phaser, para poder
-  probarla con tests. Probarla con un ejecutor de tests (vitest) requiere una
-  dependencia nueva: se pide permiso antes de añadirla.
+- **Hitbox solo en el cuadro activo** del golpe (`activeFrame` del JSON), centrada
+  en su `hitPoint` y según hacia dónde mira el luchador. Se golpea una sola vez
+  por ataque.
+- **Pruebas con `node --test`** (viene con Node, sin dependencias nuevas): la
+  lógica pura vive en `combat.js` y su prueba está al lado (`combat.test.js`).
+  `npm test` las ejecuta.
+- **IA agresiva en `src/ai/aggressive.js`:** devuelve la misma "intención" que
+  el teclado (izquierda, derecha, ataque), así `Fighter` no sabe quién lo
+  controla.
 - **Suelo en Y=430**, igual que la escena `Versus`. Los luchadores quedan dentro
   de la pantalla (X entre 60 y 900).
 - **Controles:** A/D mover, W saltar, S agacharse, J puñetazo ligero, K

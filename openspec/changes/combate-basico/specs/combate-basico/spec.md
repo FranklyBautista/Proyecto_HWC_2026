@@ -61,6 +61,21 @@ Cada luchador SHALL tener vida con una barra visible con su nombre. La vida SHAL
 - **WHEN** un luchador recibe daño
 - **THEN** su barra baja en proporción a la vida que le queda
 
+### Requirement: Rival agresivo
+El rival SHALL acercarse al chigüire, atacar cuando está al alcance y esperar un tiempo entre ataques que SHALL ser menor en los pisos más altos.
+
+#### Scenario: Acercarse
+- **WHEN** el chigüire está lejos del rival
+- **THEN** el rival camina hacia él
+
+#### Scenario: Atacar
+- **WHEN** el rival está al alcance y terminó su espera
+- **THEN** lanza uno de sus ataques y vuelve a esperar
+
+#### Scenario: Más agresivo arriba
+- **WHEN** se compara la espera entre ataques del nivel 1 y la del nivel 4
+- **THEN** la del nivel 4 es menor
+
 ### Requirement: Fin del combate
 El combate SHALL terminar cuando la vida de un luchador llega a 0: el derrotado reproduce `ko`, el vencedor `victory`, y se muestra el resultado.
 

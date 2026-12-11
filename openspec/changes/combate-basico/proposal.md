@@ -15,8 +15,12 @@ ni puntaje ni nada que cumplir del reto.
 - Barras de vida de ambos, daño al golpear, reacción al recibir un golpe y KO.
 - Fin del combate: si gana el chigüire, el siguiente rival de la torre queda
   como actual; si pierde, ve el resultado y vuelve a la torre.
-- En esta spec el rival **no se mueve ni ataca** (es un maniquí). Su IA es la
-  spec `ia-rivales`.
+- El rival tiene una **IA agresiva simple**: se acerca y ataca cada cierto
+  tiempo, más rápido en los pisos altos. Así ya se puede pelear de verdad con el
+  primer enemigo. Su comportamiento defensivo y los demás son la spec
+  `ia-rivales`.
+- Los tiempos y puntos de impacto de los golpes salen del JSON de los sprites
+  (`activeFrame` y `hitPoint`), para que coincidan con lo que se ve.
 
 ## Out of scope
 
