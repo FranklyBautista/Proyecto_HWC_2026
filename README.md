@@ -23,7 +23,7 @@ Atajos de desarrollo: `?scene=Tower&level=2` abre la torre con 2 rivales vencido
 | Puñetazo ligero / fuerte | `J` / `K` |
 | Patada ligera / fuerte | `U` / `I` |
 | Bloquear | `L` (mantener) |
-| Abandonar el combate | `Esc` |
+| Abandonar el combate (cuenta como derrota) | `Esc` |
 
 ## Estado
 
@@ -36,7 +36,8 @@ Atajos de desarrollo: `?scene=Tower&level=2` abre la torre con 2 rivales vencido
 - [x] Rivales con 3 comportamientos: agresivo (presiona, se retira, salta), defensivo (mantiene distancia, bloquea y contraataca) y mixto; cada piso tiene su sprite
 - [x] Dificultad progresiva: curva por piso, estilo de cada rival, jefe que se enfurece y ayuda al perder (ver abajo)
 - [x] 2 movimientos especiales por personaje, con su arte y galería (`?scene=Specials`); falta usarlos en el combate
-- [ ] Siguiente: game over con reinicio, récords, audio, jefe con patrones
+- [x] Partida con 3 vidas y puntaje por combate; GAME OVER o torre completada, y reinicio (ver abajo)
+- [ ] Siguiente: récords, audio, jefe con patrones
 
 ## Estructura
 
@@ -48,8 +49,10 @@ src/
   fx.js              sprites, retratos y cambios de color de los personajes
   input.js           "presiona cualquier botón"
   backdrop.js        fondo de cuadrícula con lluvia de código
-  progress.js        avance guardado en el navegador
-  scenes/            Boot · Title · Tower · Versus · Fight · Specials (galería)
+  progress.js        avance y partida (puntos y vidas) guardados en el navegador
+  hud.js             puntos y vidas en pantalla
+  scenes/            Boot · Title · Tower · Versus · Fight · GameOver · Specials (galería)
+  systems/score.js   puntaje de cada combate y vidas de la partida
   entities/Fighter.js  luchador (máquina de estados) para el jugador y los rivales
   systems/           combat.js (golpes y daño, con pruebas) · controls.js (teclado)
   systems/difficulty.js  TODA la dificultad: getDifficulty(level)
@@ -64,6 +67,20 @@ scripts/generar-especiales.js  `npm run sprites:especiales`: genera las hojas de
 ```
 
 Sprites por piso: 1 mariposa · 2 rata · 3 perro mecánico · jefe: pajarito (con cambio de color y resplandor rojo). Se declaran en `src/data/fighters.js`, junto con el `behavior` de cada rival.
+
+## Puntaje, vidas y game over
+
+Cada partida empieza con **3 vidas** y 0 puntos. Perder un combate (o abandonarlo con `Esc`) cuesta una vida; sin vidas, **GAME OVER**. Vencer al jefe termina la partida con **¡TORRE COMPLETADA!** y 1000 puntos por vida que sobre. En ambos finales, cualquier botón empieza una partida nueva en el piso 1.
+
+| Concepto | Cuándo | Puntos |
+|---|---|---|
+| Golpes | siempre | 10 por punto de vida quitado |
+| K.O. | al ganar | 1000 × piso |
+| Vida | al ganar | hasta 1000 según la vida que te quede |
+| Rapidez | al ganar | 20 por segundo por debajo de 60 |
+| Perfecto | al ganar sin recibir daño | 2000 |
+
+Repetir un piso ya vencido (revancha) no suma puntos. Las reglas están en `src/systems/score.js`; `GameOverScene` recibe el puntaje final (`{ victory, score, floor }`) y es donde se guardarán los récords.
 
 ## Dificultad progresiva
 

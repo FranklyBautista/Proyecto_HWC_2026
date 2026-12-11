@@ -6,6 +6,7 @@ import { TowerScene } from './scenes/TowerScene.js';
 import { VersusScene } from './scenes/VersusScene.js';
 import { FightScene } from './scenes/FightScene.js';
 import { SpecialsScene } from './scenes/SpecialsScene.js';
+import { GameOverScene } from './scenes/GameOverScene.js';
 import { GAME_WIDTH, GAME_HEIGHT, COLORS } from './config.js';
 
 const config = {
@@ -18,7 +19,7 @@ const config = {
   roundPixels: true,
   input: { gamepad: true },
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-  scene: [BootScene, TitleScene, TowerScene, VersusScene, FightScene, SpecialsScene],
+  scene: [BootScene, TitleScene, TowerScene, VersusScene, FightScene, GameOverScene, SpecialsScene],
 };
 
 // Espera la fuente pixel (empaquetada localmente, funciona sin internet) antes de crear textos.

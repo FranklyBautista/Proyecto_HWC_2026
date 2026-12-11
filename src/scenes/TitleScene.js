@@ -4,7 +4,8 @@ import { PLAYER, TOWER } from '../data/fighters.js';
 import { addFighter } from '../fx.js';
 import { onAnyInput, blink } from '../input.js';
 import { createBackdrop } from '../backdrop.js';
-import { getMaxLevel, resetProgress } from '../progress.js';
+import { getMaxLevel, getRun, newGame } from '../progress.js';
+import { formatScore } from '../hud.js';
 
 const CX = GAME_WIDTH / 2;
 const FLOOR = 470;
@@ -65,15 +66,15 @@ export class TitleScene extends Phaser.Scene {
 
     // Con avance guardado: se puede continuar o empezar de cero con N.
     const saved = getMaxLevel();
+    const run = getRun();
     const ignore = ['Escape'];
-    if (saved > 0) {
+    if (saved > 0 || run.score > 0) {
       this.add
-        .text(CX, 432, `AVANCE: NIVEL ${saved + 1} DE ${TOWER.length} · N: NUEVA PARTIDA`, textStyle(8, COLORS.cyan, { stroke: '#04101f', strokeThickness: 3 }))
+        .text(CX, 432, `AVANCE: NIVEL ${saved + 1} DE ${TOWER.length} · ${formatScore(run.score)} PTS · N: NUEVA PARTIDA`, textStyle(8, COLORS.cyan, { stroke: '#04101f', strokeThickness: 3 }))
         .setOrigin(0.5);
       ignore.push('n', 'N');
       this.input.keyboard.on('keydown-N', () => {
-        resetProgress();
-        this.registry.set('towerLevel', 0);
+        newGame(this.registry);
         this.start(prompt);
       });
     }
