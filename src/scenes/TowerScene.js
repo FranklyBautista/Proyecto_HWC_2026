@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { playMusic } from '../music.js';
 import { GAME_WIDTH, GAME_HEIGHT, COLORS, textStyle } from '../config.js';
 import { PLAYER, TOWER } from '../data/fighters.js';
 import { addFighter, addFace } from '../fx.js';
@@ -24,6 +25,7 @@ export class TowerScene extends Phaser.Scene {
   }
 
   create({ quick = false } = {}) {
+    playMusic(this, 'menu');
     // La escena se reutiliza entre visitas: hay que reiniciar este indicador al entrar.
     this.leaving = false;
     this.updateBackdrop = createBackdrop(this, { rainAlpha: 0.1 });

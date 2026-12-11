@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { GAME_WIDTH, GAME_HEIGHT, COLORS, textStyle } from '../config.js';
+import { playMusic, stopMusic, setMusicTempo } from '../music.js';
+import { GAME_WIDTH, GAME_HEIGHT, COLORS, AUDIO, textStyle } from '../config.js';
 import { PLAYER, TOWER } from '../data/fighters.js';
 import { PLAYER_HP } from '../data/moves.js';
 import { Fighter, ARENA } from '../entities/Fighter.js';
@@ -34,6 +35,7 @@ export class FightScene extends Phaser.Scene {
     this.phase = 'intro';
     this.leaving = false;
     const rivalData = TOWER[level];
+    playMusic(this, rivalData.boss ? 'jefe' : 'combate');
     // Dificultad del piso: curva, estilo del rival y ayuda por derrotas previas en este piso.
     const retries = this.registry.get('retries')?.[level] ?? 0;
     this.difficulty = getDifficulty(level, { floors: TOWER.length, style: rivalData.behavior, retries });
@@ -196,6 +198,7 @@ export class FightScene extends Phaser.Scene {
     const phase2 = this.difficulty.phase2;
     if (!phase2 || this.enraged || this.rival.isKO || this.rival.hp / this.rival.maxHp >= BOSS_PHASE_2_AT) return;
     this.enraged = true;
+    setMusicTempo(AUDIO.bossEnragedTempo);
     this.brain = createBrain(TOWER[this.level].behavior, { level: this.level, difficulty: phase2 });
     this.cameras.main.shake(300, 0.01);
     this.cameras.main.flash(200, 255, 40, 80);
@@ -226,6 +229,7 @@ export class FightScene extends Phaser.Scene {
   finish(playerWon, { abandoned = false } = {}) {
     if (this.phase === 'over') return;
     this.phase = 'over';
+    stopMusic(); // dejan sitio a los jingles de victoria o derrota
     const last = TOWER.length - 1;
     this.countRetry(playerWon);
 

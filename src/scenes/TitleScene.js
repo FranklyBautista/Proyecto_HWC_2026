@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { playMusic } from '../music.js';
 import { GAME_WIDTH, GAME_HEIGHT, COLORS, textStyle } from '../config.js';
 import { PLAYER, TOWER } from '../data/fighters.js';
 import { addFighter } from '../fx.js';
@@ -18,6 +19,7 @@ export class TitleScene extends Phaser.Scene {
   }
 
   create() {
+    playMusic(this, 'menu');
     // Con `fondo_menu.png` en assets/menu/ se ve el arte; sin él, la cuadrícula de siempre.
     this.updateBackdrop = createBackdrop(this, { image: 'menu_bg', shade: 0.2 });
     this.cameras.main.fadeIn(400, 0, 0, 0);
