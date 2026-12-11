@@ -64,27 +64,32 @@ export class TitleScene extends Phaser.Scene {
     // Caja de menú arcade centrada entre ambos personajes.
     const saved = getMaxLevel();
     const run = getRun();
-    const options = saved > 0 || run.score > 0
-      ? [
-          { label: `CONTINUAR P${saved + 1}`, action: () => this.start(prompt) },
-          {
-            label: 'NUEVA PARTIDA',
-            action: () => {
-              newGame(this.registry); // borra avance, puntos y vidas
-              this.start(prompt);
+    const hasProgress = saved > 0 || run.score > 0;
+    const options = [
+      ...(hasProgress
+        ? [
+            { label: `CONTINUAR P${saved + 1}`, action: () => this.start(prompt) },
+            {
+              label: 'NUEVA PARTIDA',
+              action: () => {
+                newGame(this.registry); // borra avance, puntos y vidas
+                this.start(prompt);
+              },
             },
-          },
-        ]
-      : [{ label: 'JUGAR', action: () => this.start(prompt) }];
+          ]
+        : [{ label: 'JUGAR', action: () => this.start(prompt) }]),
+      { label: 'DUELO EN RED', action: () => this.goTo('Lobby') },
+    ];
+    const newGameIndex = hasProgress ? 1 : -1;
 
     this.selected = 0;
-    const boxH = options.length > 1 ? 88 : 54;
-    const boxW = options.length > 1 ? 268 : 210;
-    const menuY = 418;
+    const boxH = 22 + options.length * 36;
+    const boxW = 268;
+    const menuY = options.length > 2 ? 402 : 418;
     this.add.rectangle(CX, menuY, boxW, boxH, COLORS.bgDeep, 0.94).setStrokeStyle(2, COLORS.cyanHex);
 
     const optTexts = options.map((o, i) => {
-      const oy = options.length > 1 ? menuY - 18 + i * 36 : menuY;
+      const oy = menuY + (i - (options.length - 1) / 2) * 36;
       return this.add
         .text(CX + 12, oy, o.label, textStyle(14, i === 0 ? COLORS.orange : COLORS.text))
         .setOrigin(0.5)
@@ -119,19 +124,23 @@ export class TitleScene extends Phaser.Scene {
       this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Records'));
     });
 
-    if (options.length > 1) {
-      for (const k of ['UP', 'W']) {
-        this.input.keyboard.on(`keydown-${k}`, () => this.selectOption((this.selected - 1 + options.length) % options.length, optTexts, cursor));
-      }
-      for (const k of ['DOWN', 'S']) {
-        this.input.keyboard.on(`keydown-${k}`, () => this.selectOption((this.selected + 1) % options.length, optTexts, cursor));
-      }
-      this.input.keyboard.on('keydown-N', () => options[1].action());
-      this.input.keyboard.on('keydown-ENTER', () => options[this.selected].action());
-      this.input.keyboard.on('keydown-SPACE', () => options[this.selected].action());
-    } else {
-      onAnyInput(this, () => options[0].action(), { delay: 650, ignore: ['Escape', 'r', 'R'] });
+    for (const k of ['UP', 'W']) {
+      this.input.keyboard.on(`keydown-${k}`, () => this.selectOption((this.selected - 1 + options.length) % options.length, optTexts, cursor));
     }
+    for (const k of ['DOWN', 'S']) {
+      this.input.keyboard.on(`keydown-${k}`, () => this.selectOption((this.selected + 1) % options.length, optTexts, cursor));
+    }
+    if (newGameIndex >= 0) this.input.keyboard.on('keydown-N', () => options[newGameIndex].action());
+    this.input.keyboard.on('keydown-ENTER', () => options[this.selected].action());
+    this.input.keyboard.on('keydown-SPACE', () => options[this.selected].action());
+  }
+
+  /** Cambia de escena con un fundido (sin empezar la partida de la torre). */
+  goTo(key) {
+    if (this.starting) return;
+    this.starting = true;
+    this.cameras.main.fadeOut(300, 0, 0, 0);
+    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start(key));
   }
 
   selectOption(index, optTexts, cursor) {
