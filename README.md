@@ -1,4 +1,4 @@
-﻿# Chigüire — La Torre del Código
+# Chigüire — La Torre del Código
 
 Juego de pelea 1 contra 1 para el **Hello World Cup 2026 · Reto A**. El chigüire sube una torre de 4 combates; el último es el jefe final.
 
@@ -8,13 +8,12 @@ Juego de pelea 1 contra 1 para el **Hello World Cup 2026 · Reto A**. El chigüi
 npm install
 npm run dev      # abre http://localhost:5173 (también visible en la red local)
 npm run build    # versión final en dist/
+npm test         # pruebas de la lógica pura (combate, dificultad, IA y entradas de especiales)
+npm run dificultad           # tabla con la dificultad de cada piso
+npm run sprites:especiales   # regenera las hojas de especiales
 ```
 
-Atajo de desarrollo: `?scene=Tower&level=2` abre la torre con 2 rivales vencidos y fija el avance en 2 (también `?scene=Versus&level=3`).
-
-```bash
-npm test         # pruebas de la lógica de combate (golpes y daño)
-```
+Atajos de desarrollo: `?scene=Tower&level=2` abre la torre con 2 rivales vencidos y fija el avance en 2 (también `?scene=Versus&level=3` y `?scene=Fight&level=3`), y `?scene=Specials` muestra la galería de movimientos especiales.
 
 ## Controles
 
@@ -24,7 +23,7 @@ npm test         # pruebas de la lógica de combate (golpes y daño)
 | Puñetazo ligero / fuerte | `J` / `K` |
 | Patada ligera / fuerte | `U` / `I` |
 | Bloquear | `L` (mantener) |
-| Abandonar el combate | `Esc` |
+| Abandonar el combate (cuenta como derrota) | `Esc` |
 
 ## Estado
 
@@ -35,8 +34,11 @@ npm test         # pruebas de la lógica de combate (golpes y daño)
 - [ ] Imágenes de escenarios y del menú (ver [`docs/arte-prompts.md`](docs/arte-prompts.md)); si faltan, se usa el fondo de cuadrícula
 - [x] Combate 1 contra 1: moverse, saltar, agacharse, 4 golpes, bloqueo, vida, KO y resultado
 - [x] Rivales con 3 comportamientos: agresivo (presiona, se retira, salta), defensivo (mantiene distancia, bloquea y contraataca) y mixto; cada piso tiene su sprite
-- [ ] Algoritmo de dificultad progresiva (ver abajo)
-- [ ] Siguiente: game over con reinicio, récords, audio, jefe con patrones
+- [x] Dificultad progresiva: curva por piso, estilo de cada rival, jefe que se enfurece y ayuda al perder (ver abajo)
+- [x] 2 movimientos especiales por personaje, con su arte y galería (`?scene=Specials`); falta usarlos en el combate
+- [x] Partida con 3 vidas y puntaje por combate; GAME OVER o torre completada, y reinicio (ver abajo)
+- [x] Récords: top 5 con iniciales, guardado al cerrar el juego; `R` en el inicio abre la tabla
+- [ ] Siguiente: audio, jefe con patrones
 
 ## Estructura
 
@@ -48,30 +50,73 @@ src/
   fx.js              sprites, retratos y cambios de color de los personajes
   input.js           "presiona cualquier botón"
   backdrop.js        fondo de cuadrícula con lluvia de código
-  progress.js        avance guardado en el navegador
-  scenes/            Boot · Title · Tower · Versus · Fight
+  progress.js        avance y partida (puntos y vidas) guardados en el navegador
+  hud.js             puntos y vidas en pantalla
+  records.js         tabla de récords guardada en el navegador
+  recordsTable.js    tabla de récords y editor de iniciales
+  scenes/            Boot · Title · Tower · Versus · Fight · GameOver · Records · Specials (galería)
+  systems/score.js   puntaje de cada combate y vidas de la partida
+  systems/records.js reglas del top 5 (entrar, ordenar, validar)
   entities/Fighter.js  luchador (máquina de estados) para el jugador y los rivales
   systems/           combat.js (golpes y daño, con pruebas) · controls.js (teclado)
   systems/difficulty.js  TODA la dificultad: getDifficulty(level)
   ai/                aggressive.js · defensive.js · index.js (createBrain y el modo mixto)
   data/moves.js      tabla de golpes: daño, alcance, aturdimiento
-public/assets/sprites/  hojas de sprites 96×96 con su JSON de animaciones (capibara, mariposa, rata, perro mecánico y pajarito)
+  data/specials.js   2 movimientos especiales por personaje
+  systems/motionInput.js  lector de entradas de arcade (↓↘→, →↓↘, cargar, pulsar rápido)
+  inputIcons.js      entradas de los especiales dibujadas con flechas
+public/assets/sprites/  hojas de sprites 96×96 con su JSON (capibara, mariposa, rata, perro mecánico y pajarito) y sus hojas `_especiales`
+scripts/tabla-dificultad.js  `npm run dificultad`: tabla con la dificultad de cada piso
+scripts/generar-especiales.js  `npm run sprites:especiales`: genera las hojas de especiales (sin dependencias)
 ```
 
 Sprites por piso: 1 mariposa · 2 rata · 3 perro mecánico · jefe: pajarito (con cambio de color y resplandor rojo). Se declaran en `src/data/fighters.js`, junto con el `behavior` de cada rival.
 
-## Dificultad progresiva (para aplicar el algoritmo)
+## Puntaje, vidas y game over
 
-Toda la dificultad sale de **una sola función**: `getDifficulty(level)` en [`src/systems/difficulty.js`](src/systems/difficulty.js). `level` va de 0 (primer piso) a 3 (jefe) y devuelve:
+Cada partida empieza con **3 vidas** y 0 puntos. Perder un combate (o abandonarlo con `Esc`) cuesta una vida; sin vidas, **GAME OVER**. Vencer al jefe termina la partida con **¡TORRE COMPLETADA!** y 1000 puntos por vida que sobre. En ambos finales, cualquier botón empieza una partida nueva en el piso 1.
 
-| Campo | Qué controla |
-|---|---|
-| `rivalHp` | vida del rival |
-| `attackCooldown` | ms entre ataques del rival |
-| `reactionMs` | ms que tarda el rival defensivo en reaccionar para bloquear |
-| `blockChance` | probabilidad (0 a 1) de que el defensivo bloquee un ataque |
-| `aggression` | tendencia (0 a 1) del agresivo a presionar y a saltar hacia el jugador |
+| Concepto | Cuándo | Puntos |
+|---|---|---|
+| Golpes | siempre | 10 por punto de vida quitado |
+| K.O. | al ganar | 1000 × piso |
+| Vida | al ganar | hasta 1000 según la vida que te quede |
+| Rapidez | al ganar | 20 por segundo por debajo de 60 |
+| Perfecto | al ganar sin recibir daño | 2000 |
 
-Para aplicar el algoritmo basta con **cambiar el cuerpo de `getDifficulty`**: ni los cerebros (`src/ai/`) ni la escena de combate llevan números de dificultad propios. Respeta los límites (`blockChance` y `aggression` entre 0 y 1) y ejecuta `npm test`: `src/systems/difficulty.test.js` comprueba que el nivel 3 sea más difícil que el 0 y que las fórmulas documentadas se cumplan, así que habrá que actualizar esos tests si cambian las fórmulas. Cuánto daño hace cada golpe está aparte, en `src/data/moves.js`.
+Repetir un piso ya vencido (revancha) no suma puntos. Las reglas están en `src/systems/score.js`.
+
+**Récords:** si el puntaje final entra en el top 5, la pantalla final pide 3 iniciales (se escriben o se eligen con las flechas; Enter confirma) y muestra la tabla con el récord nuevo resaltado. La tabla se guarda en el navegador, así que sigue ahí al cerrar y volver a abrir el juego. En el inicio se ve el mejor puntaje y `R` abre la tabla.
+
+## Dificultad progresiva
+
+Toda la dificultad sale de **una sola función**: `getDifficulty(level, { style, retries })` en [`src/systems/difficulty.js`](src/systems/difficulty.js). Los cerebros (`src/ai/`) y la escena de combate no llevan números propios. El algoritmo:
+
+1. **Curva por piso:** cada parámetro va del rival más fácil (piso 1) al más difícil (piso 3) con una curva suave.
+2. **Estilo del rival:** el `behavior` de `fighters.js` ajusta la curva; el agresivo presiona más y bloquea menos, el defensivo al revés y el mixto usa la curva tal cual.
+3. **Jefe:** valores propios y, con menos de la mitad de vida, se **enfurece** (aviso en pantalla): ataca más seguido y bloquea menos.
+4. **Ayuda al perder:** cada derrota en un piso lo hace un 15 % más fácil, hasta 3 derrotas; ganar lo reinicia.
+
+| | Piso 1 (agresivo) | Piso 2 (defensivo) | Piso 3 (mixto) | Jefe | Jefe enfurecido |
+|---|---|---|---|---|---|
+| Vida (`rivalHp`) | 90 | 99 | 110 | 150 | 150 |
+| Reacción (`reactionMs`) | 420 | 324 | 200 | 160 | 160 |
+| Entre ataques (`attackCooldown`) | 1615 | 1611 | 900 | 750 | 600 |
+| Bloquea (`blockChance`) | 10 % | 42 % | 55 % | 60 % | 45 % |
+| Presiona (`aggression`) | 0.55 | 0.33 | 0.65 | 0.60 | 0.85 |
+
+`npm run dificultad` imprime la tabla completa (con `-- 3`, tras 3 derrotas) y `npm test` comprueba que cada piso sea más difícil que el anterior. El perfil trae más parámetros (castigo, antiaéreo, errores, daño, velocidad y un ajuste en vivo de ±10 %) que la IA todavía no usa. Detalles en `openspec/changes/dificultad-torre/design.md`.
+
+## Movimientos especiales
+
+| Personaje | Proyectil | Especial propio |
+|---|---|---|
+| Capibara | Hola Mundo · ↓↘→ + puño | Reinicio Ascendente · →↓↘ + puño (gancho que sube) |
+| Pajarito | Engranaje Express · ↓↘→ + puño | Torbellino Industrial · ↓↙← + patada (patada giratoria) |
+| Mariposa | Proyección Hipnótica · ↓↘→ + puño | Aleteo Relámpago · patada ×3 rápido |
+| Rata | Chispa de Ohm · ↓↘→ + puño | Cortocircuito · puño ×3 rápido (descarga) |
+| Perro mecánico | Pistón Cohete · ↓↘→ + puño | Turbo Embestida · cargar ←, luego → + puño |
+
+Detalles en `openspec/changes/movimientos-especiales/design.md`.
 
 **Stack:** JavaScript, Phaser 3, Vite.

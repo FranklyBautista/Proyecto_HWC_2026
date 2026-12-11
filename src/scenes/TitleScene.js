@@ -4,7 +4,9 @@ import { PLAYER, TOWER } from '../data/fighters.js';
 import { addFighter } from '../fx.js';
 import { onAnyInput, blink } from '../input.js';
 import { createBackdrop } from '../backdrop.js';
-import { getMaxLevel, resetProgress } from '../progress.js';
+import { getMaxLevel, getRun, newGame } from '../progress.js';
+import { formatScore } from '../hud.js';
+import { getBestScore } from '../records.js';
 
 const CX = GAME_WIDTH / 2;
 const FLOOR = 470;
@@ -61,14 +63,14 @@ export class TitleScene extends Phaser.Scene {
 
     // Caja de menú arcade centrada entre ambos personajes.
     const saved = getMaxLevel();
-    const options = saved > 0
+    const run = getRun();
+    const options = saved > 0 || run.score > 0
       ? [
           { label: `CONTINUAR P${saved + 1}`, action: () => this.start(prompt) },
           {
             label: 'NUEVA PARTIDA',
             action: () => {
-              resetProgress();
-              this.registry.set('towerLevel', 0);
+              newGame(this.registry); // borra avance, puntos y vidas
               this.start(prompt);
             },
           },
@@ -105,6 +107,18 @@ export class TitleScene extends Phaser.Scene {
       .text(CX, GAME_HEIGHT - 18, 'PRODUCCION CAYO · SUBE LA TORRE · REINICIA EL NUCLEO', textStyle(8, COLORS.dim, { stroke: '#04101f', strokeThickness: 3 }))
       .setOrigin(0.5);
 
+    // Mejor puntaje guardado; R abre la tabla de récords.
+    const best = getBestScore();
+    this.add
+      .text(CX, 248, best > 0 ? `RECORD ${formatScore(best)} · R: VER RECORDS` : 'R: VER RECORDS', textStyle(10, COLORS.orange, { stroke: '#000', strokeThickness: 4 }))
+      .setOrigin(0.5);
+    this.input.keyboard.on('keydown-R', () => {
+      if (this.starting) return;
+      this.starting = true;
+      this.cameras.main.fadeOut(300, 0, 0, 0);
+      this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Records'));
+    });
+
     if (options.length > 1) {
       for (const k of ['UP', 'W']) {
         this.input.keyboard.on(`keydown-${k}`, () => this.selectOption((this.selected - 1 + options.length) % options.length, optTexts, cursor));
@@ -116,7 +130,7 @@ export class TitleScene extends Phaser.Scene {
       this.input.keyboard.on('keydown-ENTER', () => options[this.selected].action());
       this.input.keyboard.on('keydown-SPACE', () => options[this.selected].action());
     } else {
-      onAnyInput(this, () => options[0].action(), { delay: 650, ignore: ['Escape'] });
+      onAnyInput(this, () => options[0].action(), { delay: 650, ignore: ['Escape', 'r', 'R'] });
     }
   }
 
