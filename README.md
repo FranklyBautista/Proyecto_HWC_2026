@@ -24,6 +24,7 @@ Atajos de desarrollo: `?scene=Tower&level=2` abre la torre con 2 rivales vencido
 | Patada ligera / fuerte | `U` / `I` |
 | Bloquear | `L` (mantener) |
 | Abandonar el combate | `Esc` |
+| Silenciar / activar el sonido | `M` (en cualquier pantalla) |
 
 ## Estado
 
@@ -36,7 +37,8 @@ Atajos de desarrollo: `?scene=Tower&level=2` abre la torre con 2 rivales vencido
 - [x] Rivales con 3 comportamientos: agresivo (presiona, se retira, salta), defensivo (mantiene distancia, bloquea y contraataca) y mixto; cada piso tiene su sprite
 - [x] Dificultad progresiva: curva por piso, estilo de cada rival, jefe que se enfurece y ayuda al perder (ver abajo)
 - [x] 2 movimientos especiales por personaje, con su arte y galería (`?scene=Specials`); falta usarlos en el combate
-- [ ] Siguiente: game over con reinicio, récords, audio, jefe con patrones
+- [x] Efectos de sonido sintetizados con Web Audio, sin archivos (golpes, bloqueo, KO, saltos, menús), en estéreo; `M` silencia
+- [ ] Siguiente: game over con reinicio, récords, música, jefe con patrones
 
 ## Estructura
 
@@ -58,6 +60,9 @@ src/
   data/specials.js   2 movimientos especiales por personaje
   systems/motionInput.js  lector de entradas de arcade (↓↘→, →↓↘, cargar, pulsar rápido)
   inputIcons.js      entradas de los especiales dibujadas con flechas
+  audio.js           efectos de sonido sintetizados (Web Audio) y silencio con M
+  data/sounds.js     receta de cada sonido: ondas, tonos y envolvente
+  systems/sfx.js     qué sonido toca cada golpe, límite de repetición, paneo (con pruebas)
 public/assets/sprites/  hojas de sprites 96×96 con su JSON (capibara, mariposa, rata, perro mecánico y pajarito) y sus hojas `_especiales`
 scripts/tabla-dificultad.js  `npm run dificultad`: tabla con la dificultad de cada piso
 scripts/generar-especiales.js  `npm run sprites:especiales`: genera las hojas de especiales (sin dependencias)

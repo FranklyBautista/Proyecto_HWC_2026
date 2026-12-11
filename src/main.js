@@ -7,6 +7,7 @@ import { VersusScene } from './scenes/VersusScene.js';
 import { FightScene } from './scenes/FightScene.js';
 import { SpecialsScene } from './scenes/SpecialsScene.js';
 import { GAME_WIDTH, GAME_HEIGHT, COLORS } from './config.js';
+import { installMute } from './audio.js';
 
 const config = {
   type: Phaser.AUTO,
@@ -25,4 +26,4 @@ const config = {
 document.fonts
   .load('16px "Press Start 2P"')
   .catch(() => {})
-  .finally(() => new Phaser.Game(config));
+  .finally(() => installMute(new Phaser.Game(config)));
