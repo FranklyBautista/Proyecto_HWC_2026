@@ -4,7 +4,6 @@ import { PLAYER, TOWER } from '../data/fighters.js';
 import { addFighter } from '../fx.js';
 import { onAnyInput, blink } from '../input.js';
 import { createBackdrop } from '../backdrop.js';
-import { winLevel } from '../progress.js';
 
 const CX = GAME_WIDTH / 2;
 const FLOOR = 430;
@@ -63,28 +62,21 @@ export class VersusScene extends Phaser.Scene {
     this.tweens.add({ targets: fight, alpha: 1, delay: 1000, duration: 200 });
 
     const note = this.add
-      .text(CX, GAME_HEIGHT - 30, 'COMBATE EN CONSTRUCCION · G: GANAR (PRUEBA) · OTRO BOTON: VOLVER', textStyle(8, COLORS.text, { stroke: '#000', strokeThickness: 3 }))
+      .text(CX, GAME_HEIGHT - 30, 'PRESIONA CUALQUIER BOTON PARA PELEAR · ESC: VOLVER', textStyle(8, COLORS.text, { stroke: '#000', strokeThickness: 3 }))
       .setOrigin(0.5)
       .setAlpha(0);
     this.time.delayedCall(1300, () => blink(this, note.setAlpha(1)));
 
-    // PROVISIONAL: hasta que exista el combate, G "gana" el piso y abre el siguiente.
-    this.time.delayedCall(1300, () =>
-      this.input.keyboard.once('keydown-G', () => {
-        winLevel(level);
-        this.registry.set('towerLevel', Math.min(level + 1, TOWER.length - 1));
-        this.back();
-      }),
-    );
-
-    onAnyInput(this, () => this.back(), { delay: 1300, ignore: ['g', 'G'] });
+    this.input.keyboard.once('keydown-ESC', () => this.go('Tower'));
+    onAnyInput(this, () => this.go('Fight', { level }), { delay: 1300 });
   }
 
-  back() {
+  /** Pasa a otra escena con un fundido. */
+  go(key, data) {
     if (this.leaving) return;
     this.leaving = true;
     this.cameras.main.fadeOut(300, 0, 0, 0);
-    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Tower'));
+    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start(key, data));
   }
 
   update(_t, delta) {
